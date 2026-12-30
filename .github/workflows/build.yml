@@ -16,6 +16,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Prepare individual pixel-art textures
         run: |
           python -m pip install --disable-pip-version-check Pillow==11.1.0
