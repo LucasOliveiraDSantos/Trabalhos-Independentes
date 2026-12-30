@@ -121,6 +121,10 @@ public final class TransmutableItem extends Item {
         boolean valid = false;
         for (String allowed : FORMS) if (allowed.equals(form)) valid = true;
         if (!valid || !(stack.getItem() instanceof TransmutableItem)) return;
+        if (isTransforming(stack, player.level())) {
+            player.displayClientMessage(Component.translatable("message.jadetransmutavel.transforming"), true);
+            return;
+        }
         String previous = getForm(stack);
         if (previous.equals(form)) {
             markActive(stack, player.level());
@@ -224,6 +228,10 @@ public final class TransmutableItem extends Item {
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
+        if (isTransforming(context.getItemInHand(), context.getLevel())) {
+            if (player != null) player.displayClientMessage(Component.translatable("message.jadetransmutavel.transforming"), true);
+            return InteractionResult.FAIL;
+        }
         if (player != null && player.isShiftKeyDown()) {
             if (!context.getLevel().isClientSide) {
                 int next = (formIndex(getForm(context.getItemInHand())) + 1) % FORMS.length;
