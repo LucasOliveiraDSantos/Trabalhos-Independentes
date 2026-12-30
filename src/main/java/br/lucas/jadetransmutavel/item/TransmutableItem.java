@@ -1,7 +1,8 @@
 package br.lucas.jadetransmutavel.item;
 
 import br.lucas.jadetransmutavel.JadeTransmutavel;
-import br.lucas.jadetransmutavel.entity.JadeThrownTrident;\nimport br.lucas.jadetransmutavel.entity.JadeLightBolt;
+import br.lucas.jadetransmutavel.entity.JadeThrownTrident;
+import br.lucas.jadetransmutavel.entity.JadeLightBolt;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -12,7 +13,8 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.EquipmentSlot;\nimport net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -40,7 +42,8 @@ public final class TransmutableItem extends Item {
     public static final String LAST_ACTION = "JadeLastAction";
     public static final String TRANSFORM_UNTIL = "JadeTransformUntil";
     public static final String VISUAL_MODEL = "JadeVisualModel";
-    public static final String ARMOR_MODE = "JadeArmorMode";\n    public static final String AUTO_TRANSFORM = "JadeAutoTransform";
+    public static final String ARMOR_MODE = "JadeArmorMode";
+    public static final String AUTO_TRANSFORM = "JadeAutoTransform";
     private static final String[] ARMOR_MODES = {"basic", "dragon", "hoverboard"};
     public static final String[] FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
     private static final String[] LEVEL_NAMES = {"Madeira Lunar", "Pedra", "Cobre", "Ferro", "Ouro", "Diamante", "Netherite"};
@@ -72,7 +75,21 @@ public final class TransmutableItem extends Item {
         return "sword";
     }
 
-    public static boolean isAutoTransformEnabled(ItemStack stack) {\n        CompoundTag data = tag(stack);\n        return !data.contains(AUTO_TRANSFORM) || data.getBoolean(AUTO_TRANSFORM);\n    }\n\n    public static void setAutoTransformEnabled(ItemStack stack, boolean enabled, Player player) {\n        CompoundTag data = tag(stack);\n        data.putBoolean(AUTO_TRANSFORM, enabled);\n        save(stack, data);\n        player.displayClientMessage(Component.translatable(enabled\n                ? "message.jadetransmutavel.auto_transform_on"\n                : "message.jadetransmutavel.auto_transform_off"), true);\n    }\n\n    public static String getArmorMode(ItemStack stack) {
+    public static boolean isAutoTransformEnabled(ItemStack stack) {
+        CompoundTag data = tag(stack);
+        return !data.contains(AUTO_TRANSFORM) || data.getBoolean(AUTO_TRANSFORM);
+    }
+
+    public static void setAutoTransformEnabled(ItemStack stack, boolean enabled, Player player) {
+        CompoundTag data = tag(stack);
+        data.putBoolean(AUTO_TRANSFORM, enabled);
+        save(stack, data);
+        player.displayClientMessage(Component.translatable(enabled
+                ? "message.jadetransmutavel.auto_transform_on"
+                : "message.jadetransmutavel.auto_transform_off"), true);
+    }
+
+    public static String getArmorMode(ItemStack stack) {
         int index = Math.max(0, Math.min(ARMOR_MODES.length - 1, tag(stack).getInt(ARMOR_MODE)));
         return ARMOR_MODES[index];
     }
