@@ -1,0 +1,340 @@
+package br.lucas.jadetransmutavel.item;
+
+import br.lucas.jadetransmutavel.JadeTransmutavel;
+import br.lucas.jadetransmutavel.entity.JadeThrownTrident;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+public final class TransmutableItem extends Item {
+    public static final String LEVEL = "JadeLevel";
+    public static final String FORM = "JadeForm";
+    public static final String KILLS = "JadeKills";
+    public static final String LAST_ACTION = "JadeLastAction";
+    public static final String TRANSFORM_UNTIL = "JadeTransformUntil";
+    public static final String VISUAL_MODEL = "JadeVisualModel";
+    public static final String[] FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
+    private static final String[] LEVEL_NAMES = {"Madeira Lunar", "Pedra", "Cobre", "Ferro", "Ouro", "Diamante", "Netherite"};
+    public static final int TRANSFORM_MODEL = 9000;
+
+    public TransmutableItem(Properties properties) {
+        super(properties);
+    }
+
+    private static CompoundTag tag(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
+    private static void save(ItemStack stack, CompoundTag tag) {
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static int getLevel(ItemStack stack) {
+        return Math.max(0, Math.min(6, tag(stack).getInt(LEVEL)));
+    }
+
+    public static int getKills(ItemStack stack) {
+        return Math.max(0, tag(stack).getInt(KILLS));
+    }
+
+    public static String getForm(ItemStack stack) {
+        String value = tag(stack).getString(FORM);
+        for (String form : FORMS) if (form.equals(value)) return value;
+        return "sword";
+    }
+
+    public static int formIndex(String form) {
+        for (int i = 0; i < FORMS.length; i++) if (FORMS[i].equals(form)) return i;
+        return 0;
+    }
+
+    public static int modelValue(int level, String form, boolean idle) {
+        return 1 + Math.max(0, Math.min(6, level)) * FORMS.length * 2
+                + formIndex(form) * 2 + (idle ? 1 : 0);
+    }
+
+    private static void setModel(ItemStack stack, int model) {
+        CompoundTag data = tag(stack);
+        if (data.getInt(VISUAL_MODEL) == model
+                && stack.has(DataComponents.CUSTOM_MODEL_DATA)) return;
+        data.putInt(VISUAL_MODEL, model);
+        save(stack, data);
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(model));
+    }
+
+    public static boolean isTransforming(ItemStack stack, Level level) {
+        long until = tag(stack).getLong(TRANSFORM_UNTIL);
+        return until > level.getGameTime();
+    }
+
+    public static void updateVisual(ItemStack stack, Level level) {
+        CompoundTag data = tag(stack);
+        long until = data.getLong(TRANSFORM_UNTIL);
+        if (until > level.getGameTime()) {
+            setModel(stack, TRANSFORM_MODEL);
+            return;
+        }
+        if (until != 0L) {
+            data.remove(TRANSFORM_UNTIL);
+            save(stack, data);
+        }
+        long last = tag(stack).getLong(LAST_ACTION);
+        boolean idle = level.getGameTime() - last >= 40L;
+        setModel(stack, modelValue(getLevel(stack), getForm(stack), idle));
+    }
+
+    public static void markActive(ItemStack stack, Level level) {
+        CompoundTag data = tag(stack);
+        data.putLong(LAST_ACTION, level.getGameTime());
+        save(stack, data);
+        updateVisual(stack, level);
+    }
+
+    public static void setForm(ItemStack stack, String form, Player player) {
+        boolean valid = false;
+        for (String allowed : FORMS) if (allowed.equals(form)) valid = true;
+        if (!valid || !(stack.getItem() instanceof TransmutableItem)) return;
+        String previous = getForm(stack);
+        if (previous.equals(form)) {
+            markActive(stack, player.level());
+            return;
+        }
+        CompoundTag data = tag(stack);
+        data.putString(FORM, form);
+        data.putLong(LAST_ACTION, player.level().getGameTime());
+        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 20L);
+        save(stack, data);
+        refreshComponents(stack, player);
+        setModel(stack, TRANSFORM_MODEL);
+        player.displayClientMessage(Component.translatable("message.jadetransmutavel.form",
+                Component.translatable("form.jadetransmutavel." + form)), true);
+    }
+
+    public static void setFormForPreview(ItemStack stack, String form) {
+        CompoundTag data = tag(stack);
+        data.putString(FORM, form);
+        save(stack, data);
+        stack.set(DataComponents.CUSTOM_MODEL_DATA,
+                new CustomModelData(modelValue(getLevel(stack), form, false)));
+    }
+
+    public static void setLevel(ItemStack stack, int level, Player player) {
+        CompoundTag data = tag(stack);
+        data.putInt(LEVEL, Math.max(0, Math.min(6, level)));
+        data.putLong(LAST_ACTION, player.level().getGameTime());
+        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 20L);
+        save(stack, data);
+        refreshComponents(stack, player);
+        setModel(stack, TRANSFORM_MODEL);
+    }
+
+    public static void copyProgress(ItemStack source, ItemStack destination, Player player) {
+        destination.set(DataComponents.CUSTOM_DATA, CustomData.of(tag(source)));
+        refreshComponents(destination, player);
+        updateVisual(destination, player.level());
+    }
+
+    public static void recordKill(ItemStack stack, Player player) {
+        CompoundTag data = tag(stack);
+        data.putInt(KILLS, Math.min(1000, data.getInt(KILLS) + 1));
+        data.putLong(LAST_ACTION, player.level().getGameTime());
+        save(stack, data);
+        refreshComponents(stack, player);
+        updateVisual(stack, player.level());
+    }
+
+    public static void refreshComponents(ItemStack stack, Player player) {
+        int level = getLevel(stack);
+        int kills = getKills(stack);
+        String form = getForm(stack);
+        float damage = 6.5F + level * 2.0F;
+        damage += switch (form) {
+            case "scythe", "axe" -> 1.8F;
+            case "trident", "spear" -> 1.4F;
+            case "pickaxe", "shovel" -> -0.5F;
+            default -> 0.0F;
+        };
+        float attackSpeed = -2.4F + Math.min(kills, 60) * 0.04F;
+        ItemAttributeModifiers modifiers = ItemAttributeModifiers.builder()
+                .add(Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "jade_damage"),
+                                damage, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .add(Attributes.ATTACK_SPEED,
+                        new AttributeModifier(ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "jade_speed"),
+                                attackSpeed, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+                .build();
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
+
+        List<Tool.Rule> rules = new ArrayList<>();
+        float miningSpeed = 4.0F + level * 2.2F;
+        if (form.equals("pickaxe")) {
+            rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, miningSpeed));
+        } else if (form.equals("axe")) {
+            rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_AXE, miningSpeed));
+        } else if (form.equals("shovel")) {
+            rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_SHOVEL, miningSpeed));
+        }
+        if (rules.isEmpty()) stack.remove(DataComponents.TOOL);
+        else stack.set(DataComponents.TOOL, new Tool(rules, 1.0F, 1));
+        if (player != null) updateVisual(stack, player.level());
+    }
+
+    public static boolean hasCorrectTier(ItemStack stack, BlockState state) {
+        int level = getLevel(stack);
+        if (state.is(BlockTags.NEEDS_STONE_TOOL) && level < 1) return false;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL) && level < 3) return false;
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL) && level < 5) return false;
+        return true;
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
+                              int slotId, boolean isSelected) {
+        if (!level.isClientSide || isSelected) updateVisual(stack, level);
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player != null && player.isShiftKeyDown()) {
+            if (!context.getLevel().isClientSide) {
+                int next = (formIndex(getForm(context.getItemInHand())) + 1) % FORMS.length;
+                setForm(context.getItemInHand(), FORMS[next], player);
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        }
+        if (isTransforming(context.getItemInHand(), context.getLevel())) return InteractionResult.FAIL;
+        return InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (isTransforming(stack, level)) {
+            player.displayClientMessage(Component.translatable("message.jadetransmutavel.transforming"), true);
+            return InteractionResultHolder.fail(stack);
+        }
+        if (player.isShiftKeyDown()) {
+            if (!level.isClientSide) {
+                int next = (formIndex(getForm(stack)) + 1) % FORMS.length;
+                setForm(stack, FORMS[next], player);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+        if (level.isClientSide) return InteractionResultHolder.success(stack);
+
+        String form = getForm(stack);
+        switch (form) {
+            case "shield" -> {
+                markActive(stack, level);
+                player.startUsingItem(hand);
+                return InteractionResultHolder.consume(stack);
+            }
+            case "bow" -> {
+                Arrow arrow = new Arrow(level, player, ItemStack.EMPTY, stack);
+                arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 3.25F, 0.65F);
+                arrow.setSecondsOnFire(5);
+                arrow.setBaseDamage(8.0D + getLevel(stack) * 1.75D);
+                arrow.setCritArrow(true);
+                level.addFreshEntity(arrow);
+                player.getCooldowns().addCooldown(this, 8);
+                markActive(stack, level);
+                return InteractionResultHolder.consume(stack);
+            }
+            case "trident" -> {
+                int slot = player.getInventory().selected;
+                ItemStack returning = stack.copy();
+                player.getPersistentData().putBoolean("JadeTridentLock", true);
+                player.getPersistentData().putInt("JadeTridentSlot", slot);
+                player.getInventory().setItem(slot, ItemStack.EMPTY);
+                JadeThrownTrident thrown = new JadeThrownTrident(level, player, returning, slot);
+                thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.8F, 0.55F);
+                level.addFreshEntity(thrown);
+                player.displayClientMessage(Component.translatable("message.jadetransmutavel.trident_thrown"), true);
+                player.getCooldowns().addCooldown(this, 52);
+                return InteractionResultHolder.consume(ItemStack.EMPTY);
+            }
+            case "spear" -> {
+                Arrow spear = new Arrow(level, player, ItemStack.EMPTY, stack);
+                spear.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.65F, 0.55F);
+                spear.setBaseDamage(9.0D + getLevel(stack) * 1.8D);
+                level.addFreshEntity(spear);
+                player.getCooldowns().addCooldown(this, 14);
+                markActive(stack, level);
+                return InteractionResultHolder.consume(stack);
+            }
+            default -> {
+                markActive(stack, level);
+                return InteractionResultHolder.success(stack);
+            }
+        }
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return getForm(stack).equals("shield") ? 72000 : 0;
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return getForm(stack).equals("shield") ? UseAnim.BLOCK : UseAnim.NONE;
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (attacker instanceof Player player) {
+            if (getLevel(stack) >= 6) attacker.heal(2.0F);
+            if (!getForm(stack).equals("sword")) setForm(stack, "sword", player);
+            else markActive(stack, player.level());
+        }
+        return true;
+    }
+
+    @Override
+    public String getDescriptionId(ItemStack stack) {
+        return "item.jadetransmutavel.transmutable_heart";
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        int level = getLevel(stack);
+        tooltip.add(Component.translatable("tooltip.jadetransmutavel.level", level + 1, 7, LEVEL_NAMES[level]));
+        tooltip.add(Component.translatable("tooltip.jadetransmutavel.form",
+                Component.translatable("form.jadetransmutavel." + getForm(stack))));
+        tooltip.add(Component.translatable("tooltip.jadetransmutavel.kills", getKills(stack)));
+        tooltip.add(Component.translatable("tooltip.jadetransmutavel.controls"));
+        if (level == 6) {
+            tooltip.add(Component.translatable("tooltip.jadetransmutavel.lifesteal"));
+            tooltip.add(Component.translatable("tooltip.jadetransmutavel.killspeed"));
+        }
+        super.appendHoverText(stack, context, tooltip, flag);
+    }
+}
