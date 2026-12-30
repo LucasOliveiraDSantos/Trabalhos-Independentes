@@ -298,7 +298,9 @@ public final class TransmutableItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
                               int slotId, boolean isSelected) {
-        if (!level.isClientSide || isSelected) updateVisual(stack, level);
+        boolean chargingBow = entity instanceof LivingEntity living && living.isUsingItem()
+                && living.getUseItem().getItem() == this && getForm(stack).equals("bow");
+        if (!chargingBow && (!level.isClientSide || isSelected)) updateVisual(stack, level);
         super.inventoryTick(stack, level, entity, slotId, isSelected);
     }
 
