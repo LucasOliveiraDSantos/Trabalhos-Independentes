@@ -269,6 +269,23 @@ def make_blood_rose():
     return im
 
 
+def make_soup():
+    im=canvas()
+    im=Image.alpha_composite(im,glow_layer(SIZE,(64,72),39,(212,9,78),105))
+    d=ImageDraw.Draw(im)
+    d.ellipse((14,49,114,118),fill=(3,8,22,255),outline=(93,46,104,255),width=4)
+    d.polygon([(18,77),(28,105),(49,120),(80,120),(102,105),(110,77),
+               (97,93),(79,103),(49,103),(30,92)],fill=(13,10,27,255))
+    d.ellipse((18,47,110,88),fill=(31,11,42,255),outline=(179,21,85,255),width=4)
+    d.ellipse((27,54,101,79),fill=(176,8,61,255),outline=(255,75,137,255),width=2)
+    d.arc((34,58,94,78),190,350,fill=(255,147,180,255),width=3)
+    d.ellipse((52,47,77,69),fill=(23,93,71,255),outline=(144,255,218,255),width=2)
+    d.ellipse((58,43,70,55),fill=(223,24,87,255),outline=(255,126,167,255),width=2)
+    for x,y in [(40,68),(84,67),(64,75)]:
+        d.ellipse((x-3,y-2,x+3,y+2),fill=(255,104,153,255))
+    return im
+
+
 def make_jade():
     im = canvas()
     im = Image.alpha_composite(im, glow_layer(SIZE, (65, 63), 38, (17, 224, 178), 120))
@@ -348,6 +365,21 @@ def make_block(name):
 def armor_icon(family, piece):
     im = canvas()
     d = ImageDraw.Draw(im)
+    if family == "hoverboard":
+        path=[(64,58),(38,40),(24,17),(19,10)]
+        d.line(path,fill=(8,13,27,255),width=9,joint="curve")
+        d.line(path,fill=(178,13,70,255),width=4,joint="curve")
+        d.line([(64,58),(88,41),(104,17),(110,10)],fill=(8,13,27,255),width=9,joint="curve")
+        d.line([(64,58),(88,41),(104,17),(110,10)],fill=(178,13,70,255),width=4,joint="curve")
+        d.line([(64,58),(48,88),(28,111)],fill=(8,13,27,255),width=7,joint="curve")
+        d.line([(64,58),(48,88),(28,111)],fill=(56,211,194,255),width=3,joint="curve")
+        d.line([(64,58),(80,88),(101,111)],fill=(8,13,27,255),width=7,joint="curve")
+        d.line([(64,58),(80,88),(101,111)],fill=(56,211,194,255),width=3,joint="curve")
+        d.ellipse((44,37,84,78),fill=(5,8,21,255),outline=(72,230,213,255),width=4)
+        rose(d,64,56,13,0.2)
+        for x,y in [(29,24),(99,26),(37,98),(92,96)]:
+            d.polygon([(x,y),(x+7,y-4),(x+3,y+5)],fill=(24,17,32,255))
+        return im
     is_dragon = family == "dragon"
     base = (7, 37, 47, 255) if is_dragon else ((9, 31, 43, 255) if family == "hoverboard" else (13, 23, 38, 255))
     if piece == "helmet":
@@ -568,7 +600,7 @@ extra_images={
  "moon_leaves":make_block("moon_leaves"),
  "moonshroom":make_block("moonshroom"),
  "green_jade_ore":make_block("green_jade_ore"),
- "moonshroom_soup":make_blood_rose(),
+ "moonshroom_soup":make_soup(),
  "heart_transform":make_heart(),
  "dragon_wing_chestplate":armor_icon("dragon","chestplate"),
  "dragon_vine_leggings":armor_icon("dragon","leggings"),
