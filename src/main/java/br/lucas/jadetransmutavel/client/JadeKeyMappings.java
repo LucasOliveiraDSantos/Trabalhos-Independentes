@@ -1,6 +1,6 @@
 package br.lucas.jadetransmutavel.client;
 
-import br.lucas.jadetransmutavel.JadeTransmutavel;
+import br.lucas.jadetransmutavel.JadeTransmutavel;\nimport br.lucas.jadetransmutavel.item.TransmutableItem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -26,7 +26,7 @@ public final class JadeKeyMappings {
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_WHEEL);
-        event.register(TOGGLE_VEIN);
+        event.register(TOGGLE_VEIN);\n        event.register(TOGGLE_AUTO_TRANSFORM);
     }
 
     @EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
@@ -48,7 +48,19 @@ public final class JadeKeyMappings {
                 }
             }
 
-            if (TOGGLE_VEIN.consumeClick()) {
+
+            if (TOGGLE_AUTO_TRANSFORM.consumeClick()) {
+                if (!player.getMainHandItem().is(JadeTransmutavel.TRANSMUTABLE_HEART.get())) {
+                    player.displayClientMessage(Component.translatable("message.jadetransmutavel.hold_heart"), true);
+                    return;
+                }
+                boolean enabled = !TransmutableItem.isAutoTransformEnabled(player.getMainHandItem());
+                PacketDistributor.sendToServer(new br.lucas.jadetransmutavel.network.JadeNetwork.ToggleAutoTransform(enabled));
+                player.displayClientMessage(Component.translatable(
+                        enabled ? "message.jadetransmutavel.auto_transform_on"
+                                : "message.jadetransmutavel.auto_transform_off"), true);
+            }
+\n            if (TOGGLE_VEIN.consumeClick()) {
                 if (!player.getMainHandItem().is(JadeTransmutavel.TRANSMUTABLE_HEART.get())) {
                     player.displayClientMessage(Component.translatable("message.jadetransmutavel.hold_heart"), true);
                     return;
