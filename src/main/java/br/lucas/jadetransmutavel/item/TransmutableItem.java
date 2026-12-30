@@ -40,6 +40,8 @@ public final class TransmutableItem extends Item {
     public static final String LAST_ACTION = "JadeLastAction";
     public static final String TRANSFORM_UNTIL = "JadeTransformUntil";
     public static final String VISUAL_MODEL = "JadeVisualModel";
+    public static final String ARMOR_MODE = "JadeArmorMode";
+    private static final String[] ARMOR_MODES = {"basic", "dragon", "hoverboard"};
     public static final String[] FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
     private static final String[] LEVEL_NAMES = {"Madeira Lunar", "Pedra", "Cobre", "Ferro", "Ouro", "Diamante", "Netherite"};
     public static final int TRANSFORM_MODEL = 9000;
@@ -68,6 +70,27 @@ public final class TransmutableItem extends Item {
         String value = tag(stack).getString(FORM);
         for (String form : FORMS) if (form.equals(value)) return value;
         return "sword";
+    }
+
+    public static String getArmorMode(ItemStack stack) {
+        int index = Math.max(0, Math.min(ARMOR_MODES.length - 1, tag(stack).getInt(ARMOR_MODE)));
+        return ARMOR_MODES[index];
+    }
+
+    public static void cycleArmorMode(ItemStack stack, Player player) {
+        if (isTransforming(stack, player.level())) {
+            player.displayClientMessage(Component.translatable("message.jadetransmutavel.transforming"), true);
+            return;
+        }
+        CompoundTag data = tag(stack);
+        int next = (data.getInt(ARMOR_MODE) + 1) % ARMOR_MODES.length;
+        data.putInt(ARMOR_MODE, next);
+        data.putLong(LAST_ACTION, player.level().getGameTime());
+        save(stack, data);
+        player.displayClientMessage(Component.translatable(
+                "message.jadetransmutavel.armor_mode",
+                Component.translatable("armor_mode.jadetransmutavel." + ARMOR_MODES[next])), true);
+        updateVisual(stack, player.level());
     }
 
     public static int formIndex(String form) {
@@ -233,10 +256,7 @@ public final class TransmutableItem extends Item {
             return InteractionResult.FAIL;
         }
         if (player != null && player.isShiftKeyDown()) {
-            if (!context.getLevel().isClientSide) {
-                int next = (formIndex(getForm(context.getItemInHand())) + 1) % FORMS.length;
-                setForm(context.getItemInHand(), FORMS[next], player);
-            }
+            if (!context.getLevel().isClientSide) cycleArmorMode(context.getItemInHand(), player);
             return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
         }
         if (isTransforming(context.getItemInHand(), context.getLevel())) return InteractionResult.FAIL;
@@ -251,10 +271,7 @@ public final class TransmutableItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (player.isShiftKeyDown()) {
-            if (!level.isClientSide) {
-                int next = (formIndex(getForm(stack)) + 1) % FORMS.length;
-                setForm(stack, FORMS[next], player);
-            }
+            if (!level.isClientSide) cycleArmorMode(stack, player);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (level.isClientSide) return InteractionResultHolder.success(stack);
@@ -340,6 +357,8 @@ public final class TransmutableItem extends Item {
                 Component.translatable("form.jadetransmutavel." + getForm(stack))));
         tooltip.add(Component.translatable("tooltip.jadetransmutavel.kills", getKills(stack)));
         tooltip.add(Component.translatable("tooltip.jadetransmutavel.controls"));
+        tooltip.add(Component.translatable("tooltip.jadetransmutavel.armor_mode",
+                Component.translatable("armor_mode.jadetransmutavel." + getArmorMode(stack))));
         if (level == 6) {
             tooltip.add(Component.translatable("tooltip.jadetransmutavel.lifesteal"));
             tooltip.add(Component.translatable("tooltip.jadetransmutavel.killspeed"));

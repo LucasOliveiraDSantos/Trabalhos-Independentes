@@ -30,6 +30,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -76,6 +77,33 @@ public final class JadeTransmutavel {
                             .effect(() -> new net.minecraft.world.effect.MobEffectInstance(
                                     net.minecraft.world.effect.MobEffects.NIGHT_VISION, 3600), 1.0F)
                             .build())));
+
+    public static final DeferredItem<Item> JADE_TRIDENT_PROJECTILE = ITEMS.registerSimpleItem("jade_trident_projectile");
+
+    public static final Map<String, DeferredItem<Item>> TEXTURE_PREVIEWS = new LinkedHashMap<>();
+    private static final String[] PREVIEW_TIERS = {"moonwood", "stone", "copper", "iron", "gold", "diamond", "netherite"};
+    private static final String[] PREVIEW_FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
+    private static final String[] PREVIEW_STATES = {"active", "idle"};
+
+    static {
+        for (String tier : PREVIEW_TIERS) {
+            for (String form : PREVIEW_FORMS) {
+                for (String state : PREVIEW_STATES) {
+                    String textureId = tier + "_" + form + "_" + state;
+                    TEXTURE_PREVIEWS.put(textureId, ITEMS.register("texture_test_" + textureId,
+                            () -> new Item(new Item.Properties())));
+                }
+            }
+        }
+        for (String textureId : List.of(
+                "green_jade", "moon_sap", "moon_log", "moon_leaves", "moonshroom",
+                "green_jade_ore", "moonshroom_soup", "dragon_wing_chestplate",
+                "dragon_vine_leggings", "dragon_vine_boots", "hoverboard_chestplate",
+                "hoverboard_leggings", "hoverboard_boots", "jade_trident", "heart_transform")) {
+            TEXTURE_PREVIEWS.put(textureId, ITEMS.register("texture_test_" + textureId,
+                    () -> new Item(new Item.Properties())));
+        }
+    }
 
     private static ArmorMaterial armorMaterial(String texture, int chest, int legs, int boots, float toughness) {
         Map<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
@@ -137,6 +165,14 @@ public final class JadeTransmutavel {
                     output.accept(BOARD_CHEST.get());
                     output.accept(BOARD_LEGS.get());
                     output.accept(BOARD_BOOTS.get());
+                }).build());
+        TABS.register("jade_texture_tests", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.jadetransmutavel_texture_tests"))
+                .withTabsBefore(CreativeModeTabs.COMBAT)
+                .icon(() -> TEXTURE_PREVIEWS.values().iterator().next().get().getDefaultInstance())
+                .displayItems((parameters, output) -> {
+                    TEXTURE_PREVIEWS.values().forEach(preview -> output.accept(preview.get()));
+                    output.accept(JADE_TRIDENT_PROJECTILE.get());
                 }).build());
         modBus.addListener(JadeNetwork::register);
         NeoForge.EVENT_BUS.register(new br.lucas.jadetransmutavel.event.JadeEvents());

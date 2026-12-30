@@ -8,26 +8,38 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import br.lucas.jadetransmutavel.JadeTransmutavel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
-public final class JadeThrownTrident extends ThrownTrident {
+public final class JadeThrownTrident extends Snowball {
     private final ItemStack returnStack;
     private final int returnSlot;
     private boolean fragmented;
 
     public JadeThrownTrident(Level level, Player owner, ItemStack returnStack, int returnSlot) {
-        super(level, owner, returnStack.copy());
+        super(level, owner);
         this.returnStack = returnStack.copy();
         this.returnSlot = returnSlot;
     }
 
     @Override
-    protected boolean tryPickup(Player player) {
-        return false;
+    protected Item getDefaultItem() {
+        return JadeTransmutavel.JADE_TRIDENT_PROJECTILE.get();
+    }
+
+    @Override
+    protected void onHit(HitResult result) {
+        if (!level().isClientSide) {
+            setDeltaMovement(Vec3.ZERO);
+            setNoGravity(true);
+        }
     }
 
     @Override
