@@ -261,7 +261,7 @@ public final class TransmutableItem extends Item {
             case "bow" -> {
                 Arrow arrow = new Arrow(level, player, ItemStack.EMPTY, stack);
                 arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 3.25F, 0.65F);
-                arrow.setOnFireForTicks(100);
+                arrow.igniteForSeconds(5.0F);
                 arrow.getPersistentData().putBoolean("JadeEnergyArrow", true);
                 arrow.setBaseDamage(8.0D + getLevel(stack) * 1.75D);
                 arrow.setCritArrow(true);
