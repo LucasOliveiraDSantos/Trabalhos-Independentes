@@ -520,17 +520,29 @@ def create_armor_layers():
             islands=[(1,1,30,30),(33,1,62,30),(65,1,94,30),(97,1,126,30),
                      (1,33,30,62),(33,33,62,62),(65,33,94,62),(97,33,126,62)]
             for idx,(x1,y1,x2,y2) in enumerate(islands):
-                d.rounded_rectangle((x1,y1,x2,y2),radius=3,fill=base,outline=(3,12,22,255),width=2)
-                d.line((x1+4,y1+5,x2-4,y1+7,x2-6,y2-5),fill=trim,width=3)
-                d.line((x1+5,y2-5,x1+9,y1+12),fill=(255,36,99,255),width=2)
-                if dragon:
+                if board:
+                    # Hoverboard suit is not armor plating: only thorned living vines remain visible.
+                    path=[(x1+3,y2-4),(x1+9,y1+20),(x1+16,y1+14),(x2-6,y1+5)]
+                    d.line(path,fill=(8,13,27,255),width=5,joint="curve")
+                    d.line(path,fill=(177,13,68,255),width=2,joint="curve")
+                    d.line([(x1+5,y1+4),(x1+13,y1+12),(x2-3,y2-5)],
+                           fill=(54,209,196,230),width=2,joint="curve")
                     for n in range(3):
-                        xx=x1+6+n*7
-                        d.polygon([(xx,y1+3),(xx+3,y1-1),(xx+6,y1+5),(xx+3,y1+10)],fill=(17,46,47,255),outline=trim)
-                elif board:
-                    d.line((x1+5,y1+14,x2-5,y1+14),fill=(255,43,122,255),width=3)
+                        xx=x1+7+n*7
+                        yy=y1+9+(n%2)*7
+                        d.polygon([(xx,yy),(xx+4,yy-4),(xx+2,yy+3)],fill=(24,18,32,255))
+                    if idx in (1,5):
+                        d.ellipse((x1+10,y1+9,x1+19,y1+18),fill=(255,28,105,255),outline=(18,12,31,255),width=2)
                 else:
-                    rose(d,(x1+x2)//2,(y1+y2)//2,5,idx*0.2)
+                    d.rounded_rectangle((x1,y1,x2,y2),radius=3,fill=base,outline=(3,12,22,255),width=2)
+                    d.line((x1+4,y1+5,x2-4,y1+7,x2-6,y2-5),fill=trim,width=3)
+                    d.line((x1+5,y2-5,x1+9,y1+12),fill=(255,36,99,255),width=2)
+                    if dragon:
+                        for n in range(3):
+                            xx=x1+6+n*7
+                            d.polygon([(xx,y1+3),(xx+3,y1-1),(xx+6,y1+5),(xx+3,y1+10)],fill=(17,46,47,255),outline=trim)
+                    else:
+                        rose(d,(x1+x2)//2,(y1+y2)//2,5,idx*0.2)
             path=ASSETS/f"textures/models/armor/{family}_layer_{layer}.png"
             path.parent.mkdir(parents=True,exist_ok=True)
             im.save(path,optimize=True)
