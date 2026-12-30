@@ -47,6 +47,10 @@ public final class JadeEvents {
 
         BlockState state = event.getLevel().getBlockState(event.getPos());
         String target = null;
+        if (!TransmutableItem.isAutoTransformEnabled(held)) {
+            TransmutableItem.markActive(held, player.level());
+            return;
+        }
         if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)) target = "pickaxe";
         else if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE)) target = "axe";
         else if (state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)) target = "shovel";
@@ -121,8 +125,7 @@ public final class JadeEvents {
     @SubscribeEvent
     public void onIncomingDamage(LivingIncomingDamageEvent event) {
         // Energy arrows ignite on impact and leave a short lingering flame.
-        if (event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Arrow energyArrow
-                && energyArrow.getPersistentData().getBoolean("JadeEnergyArrow")) {
+        if (event.getSource().getDirectEntity() instanceof br.lucas.jadetransmutavel.entity.JadeLightBolt) {
             event.getEntity().setRemainingFireTicks(Math.max(event.getEntity().getRemainingFireTicks(), 100));
             event.getEntity().level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
                     event.getEntity().getX(), event.getEntity().getY() + 0.8D, event.getEntity().getZ(),
@@ -155,6 +158,7 @@ public final class JadeEvents {
         if (source instanceof Player attacker) {
             ItemStack held = attacker.getMainHandItem();
             if (held.getItem() instanceof TransmutableItem) {
+                if (!TransmutableItem.isAutoTransformEnabled(held)) return;
                 if (TransmutableItem.isTransforming(held, attacker.level())) {
                     event.setCanceled(true);
                     return;
@@ -259,6 +263,11 @@ public final class JadeEvents {
             if (kills >= 0 && player.tickCount % 40 == 0) {
                 int amplifier = Math.min(3, kills / 10);
                 player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, amplifier, true, false, false));
+            }
+            Vec3 boardVelocity = player.getDeltaMovement();
+            if (player.onGround()) {
+                player.setDeltaMovement(boardVelocity.x, Math.max(boardVelocity.y, 0.035D), boardVelocity.z);
+                player.hurtMarked = true;
             }
             if (player.isSprinting()) {
                 Vec3 look = player.getLookAngle();
