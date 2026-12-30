@@ -31,10 +31,18 @@ public final class JadeNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    public record ToggleAutoTransform(boolean enabled) implements CustomPacketPayload {
+        public static final Type<ToggleAutoTransform> TYPE = new Type<>(
+                ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "toggle_auto_transform"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ToggleAutoTransform> STREAM_CODEC =
+                StreamCodec.composite(ByteBufCodecs.BOOL, ToggleAutoTransform::enabled, ToggleAutoTransform::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("2")
                 .playToServer(SelectForm.TYPE, SelectForm.STREAM_CODEC, JadeNetwork::handleSelectForm)
-                .playToServer(ToggleVeinMiner.TYPE, ToggleVeinMiner.STREAM_CODEC, JadeNetwork::handleVeinToggle);
+                .playToServer(ToggleVeinMiner.TYPE, ToggleVeinMiner.STREAM_CODEC, JadeNetwork::handleVeinToggle)\n                .playToServer(ToggleAutoTransform.TYPE, ToggleAutoTransform.STREAM_CODEC, JadeNetwork::handleAutoTransform);
     }
 
     private static void handleSelectForm(SelectForm payload, IPayloadContext context) {
@@ -44,6 +52,19 @@ public final class JadeNetwork {
             if (stack.getItem() instanceof TransmutableItem) {
                 TransmutableItem.setForm(stack, payload.form(), player);
             }
+        });
+    }
+
+    private static void handleAutoTransform(ToggleAutoTransform payload, IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (!(context.player() instanceof ServerPlayer player)) return;
+            ItemStack stack = player.getMainHandItem();
+            if (!(stack.getItem() instanceof TransmutableItem)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "message.jadetransmutavel.hold_heart"), true);
+                return;
+            }
+            TransmutableItem.setAutoTransformEnabled(stack, payload.enabled(), player);
         });
     }
 
