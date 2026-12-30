@@ -79,6 +79,8 @@ public final class JadeTransmutavel {
                             .build())));
 
     public static final DeferredItem<Item> JADE_TRIDENT_PROJECTILE = ITEMS.registerSimpleItem("jade_trident_projectile");
+    public static final DeferredItem<Item> JADE_LIGHT_BOLT = ITEMS.registerSimpleItem("jade_light_bolt");
+    public static final DeferredItem<Item> HOVERBOARD_DISPLAY = ITEMS.registerSimpleItem("hoverboard");
 
     public static final Map<String, DeferredItem<Item>> TEXTURE_PREVIEWS = new LinkedHashMap<>();
     private static final String[] PREVIEW_TIERS = {"moonwood", "stone", "copper", "iron", "gold", "diamond", "netherite"};
@@ -105,9 +107,9 @@ public final class JadeTransmutavel {
         }
     }
 
-    private static ArmorMaterial armorMaterial(String texture, int chest, int legs, int boots, float toughness) {
+    private static ArmorMaterial armorMaterial(String texture, int helmet, int chest, int legs, int boots, float toughness) {
         Map<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
-        defense.put(ArmorItem.Type.HELMET, 0);
+        defense.put(ArmorItem.Type.HELMET, helmet);
         defense.put(ArmorItem.Type.CHESTPLATE, chest);
         defense.put(ArmorItem.Type.LEGGINGS, legs);
         defense.put(ArmorItem.Type.BOOTS, boots);
@@ -132,6 +134,9 @@ public final class JadeTransmutavel {
     public static final DeferredItem<ArmorItem> DRAGON_BOOTS = ITEMS.register("dragon_vine_boots",
             () -> new ArmorItem(DRAGON_MATERIAL, ArmorItem.Type.BOOTS,
                     new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(38))));
+    public static final DeferredItem<ArmorItem> BOARD_HELMET = ITEMS.register("hoverboard_helmet",
+            () -> new ArmorItem(HOVERBOARD_MATERIAL, ArmorItem.Type.HELMET,
+                    new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(34))));
     public static final DeferredItem<ArmorItem> BOARD_CHEST = ITEMS.register("hoverboard_chestplate",
             () -> new ArmorItem(HOVERBOARD_MATERIAL, ArmorItem.Type.CHESTPLATE,
                     new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(34))));
@@ -162,7 +167,7 @@ public final class JadeTransmutavel {
                     output.accept(DRAGON_CHEST.get());
                     output.accept(DRAGON_LEGS.get());
                     output.accept(DRAGON_BOOTS.get());
-                    output.accept(BOARD_CHEST.get());
+                    output.accept(BOARD_HELMET.get());\n                    output.accept(BOARD_CHEST.get());
                     output.accept(BOARD_LEGS.get());
                     output.accept(BOARD_BOOTS.get());
                 }).build());
