@@ -644,7 +644,6 @@ wood_side=make_block("moon_log")
 save_static(wood_side,BLOCKS/"moon_log.png")
 save_static(make_wings(),ASSETS/"textures/entity/dragon_wings.png")
 save_static(make_hoverboard(),ASSETS/"textures/entity/hoverboard.png")
-save_static(make_light_bolt(),ITEMS/"jade_light_bolt.png")
 for stage in (1,2,3):
     save_animated(make_bow_charge(stage),ITEMS/f"bow_charge_{stage}.png",3)
     write_item_model(f"bow_charge_{stage}",f"jadetransmutavel:item/bow_charge_{stage}",True)
