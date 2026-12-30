@@ -442,8 +442,11 @@ public final class TransmutableItem extends Item {
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (attacker instanceof Player player) {
             if (getLevel(stack) >= 6) attacker.heal(2.0F);
-            if (!getForm(stack).equals("sword")) setForm(stack, "sword", player);
-            else markActive(stack, player.level());
+            if (isAutoTransformEnabled(stack) && !getForm(stack).equals("sword")) {
+                setForm(stack, "sword", player);
+            } else {
+                markActive(stack, player.level());
+            }
         }
         return true;
     }
