@@ -103,7 +103,11 @@ public final class JadeTransmutavel {
                 "dragon_vine_leggings", "dragon_vine_boots", "dragon_wing_helmet",
                 "hoverboard_chestplate", "hoverboard_leggings", "hoverboard_boots", "hoverboard_helmet",
                 "basic_rose_helmet", "basic_rose_chestplate", "basic_rose_leggings", "basic_rose_boots",
-                "hoverboard", "jade_light_bolt", "jade_trident", "heart_transform")) {
+                "hoverboard", "dragon_wings",
+                "basic_rose_layer_1", "basic_rose_layer_2",
+                "dragon_vine_layer_1", "dragon_vine_layer_2",
+                "hoverboard_vine_layer_1", "hoverboard_vine_layer_2",
+                "jade_light_bolt", "jade_trident", "heart_transform")) {
             TEXTURE_PREVIEWS.put(textureId, ITEMS.register("texture_test_" + textureId,
                     () -> new Item(new Item.Properties())));
         }
