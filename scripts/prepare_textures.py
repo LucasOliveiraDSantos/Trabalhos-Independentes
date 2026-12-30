@@ -235,6 +235,7 @@ draw.line((128,106,128,143), fill=(202,255,208,255), width=2)
 draw.line((127,124,119,116), fill=(179,255,207,255), width=2)
 draw.line((129,130,137,121), fill=(179,255,207,255), width=2)
 draw.ellipse((125,120,131,126), fill=(216,255,206,255))
+(ASSETS / "textures/gui").mkdir(parents=True, exist_ok=True)
 hud.save(ASSETS / "textures/gui/form_wheel.png", optimize=True)
 
 print("Prepared 126 form/tier textures, 15 utility textures, 4 unique block textures, armor layers and crisp wheel HUD.")
