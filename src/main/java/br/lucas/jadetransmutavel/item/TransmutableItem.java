@@ -107,6 +107,7 @@ public final class TransmutableItem extends Item {
         player.displayClientMessage(Component.translatable(
                 "message.jadetransmutavel.armor_mode",
                 Component.translatable("armor_mode.jadetransmutavel." + ARMOR_MODES[next])), true);
+        equipArmorMode(player, ARMOR_MODES[next]);
         updateVisual(stack, player.level());
     }
 
