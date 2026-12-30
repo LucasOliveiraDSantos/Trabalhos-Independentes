@@ -69,10 +69,11 @@ public final class FormWheelScreen extends Screen {
             int y = slotY(i);
             boolean selected = TransmutableItem.FORMS[i].equals(current);
             boolean focus = i == hovered;
-            int color = focus ? 0xFFB4FFE0 : selected ? 0xFF5BE0B4 : 0xFF315D58;
-            graphics.fill(x - 19, y - 19, x + 19, y + 19, 0xCC08161B);
+            int color = focus ? 0xFFFFA8C9 : selected ? 0xFF5BE0D0 : 0xFF6A2347;
+            graphics.fill(x - 23, y - 23, x + 23, y + 23, 0xF7080816);
+            graphics.fill(x - 20, y - 20, x + 20, y + 20, 0xFF7B1745);
             graphics.fill(x - 16, y - 16, x + 16, y + 16, color);
-            graphics.fill(x - 13, y - 13, x + 13, y + 13, 0xFF10262A);
+            graphics.fill(x - 13, y - 13, x + 13, y + 13, 0xFF071C29);
 
             ItemStack preview = held.isEmpty() ? new ItemStack(JadeTransmutavel.TRANSMUTABLE_HEART.get()) : held.copy();
             if (preview.getItem() instanceof TransmutableItem) {
