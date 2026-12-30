@@ -4,24 +4,67 @@ import br.lucas.jadetransmutavel.JadeTransmutavel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
 public final class JadeArmorVisuals {
     private static final ResourceLocation DRAGON_WINGS =
             ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "textures/entity/dragon_wings.png");
-    private static final ResourceLocation HOVERBOARD =
-            ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "textures/entity/hoverboard.png");
 
     private JadeArmorVisuals() {}
+
+    /** Armadura de Rosas usa modelo 3D próprio (placas, ombreiras, rosas). */
+    @SubscribeEvent
+    public static void registerExtensions(RegisterClientExtensionsEvent event) {
+        IClientItemExtensions roseArmor = new IClientItemExtensions() {
+            @Override
+            public Model getGenericArmorModel(LivingEntity entity, ItemStack stack,
+                                              EquipmentSlot slot, HumanoidModel<?> original) {
+                RoseArmorModel model = RoseArmorModel.forSlot(slot);
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                HumanoidModel raw = (HumanoidModel) original;
+                raw.copyPropertiesTo(model);
+                model.animate(entity, slot);
+                return model;
+            }
+        };
+        event.registerItem(roseArmor,
+                JadeTransmutavel.BASIC_HELMET.get(),
+                JadeTransmutavel.BASIC_CHEST.get(),
+                JadeTransmutavel.BASIC_LEGS.get(),
+                JadeTransmutavel.BASIC_BOOTS.get());
+        IClientItemExtensions dragonArmor = new IClientItemExtensions() {
+            @Override
+            public Model getGenericArmorModel(LivingEntity entity, ItemStack stack,
+                                              EquipmentSlot slot, HumanoidModel<?> original) {
+                DragonArmorModel model = DragonArmorModel.forSlot(slot);
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                HumanoidModel raw = (HumanoidModel) original;
+                raw.copyPropertiesTo(model);
+                model.animate(entity, slot);
+                return model;
+            }
+        };
+        event.registerItem(dragonArmor,
+                JadeTransmutavel.DRAGON_HELMET.get(),
+                JadeTransmutavel.DRAGON_CHEST.get(),
+                JadeTransmutavel.DRAGON_LEGS.get(),
+                JadeTransmutavel.DRAGON_BOOTS.get());
+    }
 
     @SubscribeEvent
     public static void renderPlayer(RenderPlayerEvent.Post event) {
@@ -30,15 +73,10 @@ public final class JadeArmorVisuals {
                 && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.DRAGON_LEGS.get())
                 && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.DRAGON_BOOTS.get());
-        boolean board = player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BOARD_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BOARD_LEGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BOARD_BOOTS.get());
-        if (!dragon && !board) return;
+        if (!dragon) return;
 
         PoseStack pose = event.getPoseStack();
-        if (dragon) renderWings(event, player);
-        if (board) renderBoard(event, player);
+        // capa e asas vivem no DragonArmorModel
     }
 
     private static void renderWings(RenderPlayerEvent event, Player player) {
@@ -75,30 +113,6 @@ public final class JadeArmorVisuals {
         }
     }
 
-    private static void renderBoard(RenderPlayerEvent event, Player player) {
-        PoseStack pose = event.getPoseStack();
-        pose.pushPose();
-        pose.translate(0.0D, 0.035D, 0.01D);
-        pose.mulPose(Axis.YP.rotationDegrees(90.0F));
-        pose.scale(0.043F, 0.043F, 0.043F);
-        VertexConsumer vertices = event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(HOVERBOARD));
-        int light = event.getPackedLight();
-
-        float[][] top = {
-                {-12, 0, -5}, {12, 0, -5}, {10, 0, 5}, {-10, 0, 5}
-        };
-        float[][] topUv = {{0,0},{1,0},{1,1},{0,1}};
-        quad(vertices, pose.last(), top, topUv, light, 0, 1, 0);
-
-        float[][] leftSide = {{-12,0,-5},{-10,0,5},{-10,-1,5},{-12,-1,-5}};
-        float[][] sideUv = {{0,0},{1,0},{1,0.12F},{0,0.12F}};
-        quad(vertices, pose.last(), leftSide, sideUv, light, -1, 0, 0);
-        float[][] rightSide = {{12,0,-5},{10,0,5},{10,-1,5},{12,-1,-5}};
-        quad(vertices, pose.last(), rightSide, sideUv, light, 1, 0, 0);
-        float[][] frontSide = {{-10,0,5},{10,0,5},{10,-1,5},{-10,-1,5}};
-        quad(vertices, pose.last(), frontSide, sideUv, light, 0, 0, 1);
-        pose.popPose();
-    }
 
     private static void vertex(VertexConsumer out, PoseStack.Pose pose,
                                float[] point, float[] uv, int light) {

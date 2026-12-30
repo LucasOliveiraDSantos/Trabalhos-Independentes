@@ -699,3 +699,12 @@ for i in range(18):
 hud.save(ASSETS/"textures/gui/form_wheel.png",optimize=True)
 
 print("Generated high-resolution rose/jade set: 126 animated weapon textures, 3D item models, all armor layers, Blood Rose, block textures, wing/board meshes and the new radial HUD.")
+
+# Armadura de Rosas 3D (atlas + ícones + modelos) sobrescreve a versão antiga.
+import runpy as _runpy
+_runpy.run_path(str(Path(__file__).with_name("rose_armor_textures.py")), run_name="__main__")
+_runpy.run_path(str(Path(__file__).with_name("hud_wheel.py")), run_name="__main__")
+_runpy.run_path(str(Path(__file__).with_name("dragon_armor_textures.py")), run_name="__main__")
+_runpy.run_path(str(Path(__file__).with_name("board_armor_textures.py")), run_name="__main__")
+_runpy.run_path(str(Path(__file__).with_name("corrupted_items.py")), run_name="__main__")
+_runpy.run_path(str(Path(__file__).with_name("moon_flower_3d.py")), run_name="__main__")

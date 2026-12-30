@@ -31,3 +31,15 @@ var generateModMetadata=tasks.register("generateModMetadata",ProcessResources) {
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup('software.bernie.geckolib') }
+    }
+}
+dependencies {
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.6"
+    jarJar "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:[4.9.6,)"
+}

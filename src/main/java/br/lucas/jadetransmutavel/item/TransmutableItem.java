@@ -6,6 +6,10 @@ import br.lucas.jadetransmutavel.entity.JadeLightBolt;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -44,7 +48,7 @@ public final class TransmutableItem extends Item {
     public static final String VISUAL_MODEL = "JadeVisualModel";
     public static final String ARMOR_MODE = "JadeArmorMode";
     public static final String AUTO_TRANSFORM = "JadeAutoTransform";
-    private static final String[] ARMOR_MODES = {"basic", "dragon", "hoverboard"};
+    private static final String[] ARMOR_MODES = {"basic", "dragon"};
     public static final String[] FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
     private static final String[] LEVEL_NAMES = {"Madeira Lunar", "Pedra", "Cobre", "Ferro", "Ouro", "Diamante", "Netherite"};
     public static final int TRANSFORM_MODEL = 9000;
@@ -77,7 +81,7 @@ public final class TransmutableItem extends Item {
 
     public static boolean isAutoTransformEnabled(ItemStack stack) {
         CompoundTag data = tag(stack);
-        return !data.contains(AUTO_TRANSFORM) || data.getBoolean(AUTO_TRANSFORM);
+        return false; // troca automática removida a pedido do Luc
     }
 
     public static void setAutoTransformEnabled(ItemStack stack, boolean enabled, Player player) {
@@ -122,10 +126,6 @@ public final class TransmutableItem extends Item {
                     && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
                     && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.DRAGON_LEGS.get())
                     && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.DRAGON_BOOTS.get());
-            case "hoverboard" -> player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BOARD_HELMET.get())
-                    && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
-                    && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BOARD_LEGS.get())
-                    && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BOARD_BOOTS.get());
             default -> player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BASIC_HELMET.get())
                     && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BASIC_CHEST.get())
                     && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BASIC_LEGS.get())
@@ -141,12 +141,6 @@ public final class TransmutableItem extends Item {
                     new ItemStack(JadeTransmutavel.DRAGON_LEGS.get()),
                     new ItemStack(JadeTransmutavel.DRAGON_BOOTS.get())
             };
-            case "hoverboard" -> new ItemStack[] {
-                    new ItemStack(JadeTransmutavel.BOARD_HELMET.get()),
-                    new ItemStack(JadeTransmutavel.BOARD_CHEST.get()),
-                    new ItemStack(JadeTransmutavel.BOARD_LEGS.get()),
-                    new ItemStack(JadeTransmutavel.BOARD_BOOTS.get())
-            };
             default -> new ItemStack[] {
                     new ItemStack(JadeTransmutavel.BASIC_HELMET.get()),
                     new ItemStack(JadeTransmutavel.BASIC_CHEST.get()),
@@ -155,9 +149,16 @@ public final class TransmutableItem extends Item {
             };
         };
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        // A armadura é uma forma do Coração: ao trocar de modo, o set antigo do mod
+        // some (não volta ao inventário). Só armadura de fora do mod é devolvida.
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (isModArmor(player.getInventory().getItem(i))) {
+                player.getInventory().setItem(i, ItemStack.EMPTY);
+            }
+        }
         for (int i = 0; i < slots.length; i++) {
             ItemStack old = player.getItemBySlot(slots[i]);
-            if (!old.isEmpty()) {
+            if (!old.isEmpty() && !isModArmor(old)) {
                 ItemStack returned = old.copy();
                 player.setItemSlot(slots[i], ItemStack.EMPTY);
                 if (!player.getInventory().add(returned)) player.drop(returned, false);
@@ -167,6 +168,47 @@ public final class TransmutableItem extends Item {
         player.displayClientMessage(Component.translatable(
                 "message.jadetransmutavel.armor_equipped",
                 Component.translatable("armor_mode.jadetransmutavel." + mode)), true);
+        transformationEffect(player, mode);
+    }
+
+    /** Transformação entre armaduras: espiral de pétalas, brasas e luz subindo. */
+    private static void transformationEffect(Player player, String mode) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        double x = player.getX();
+        double y = player.getY();
+        double z = player.getZ();
+        for (int i = 0; i < 90; i++) {
+            double angle = i * 0.55D;
+            double radius = 0.85D - i * 0.005D;
+            double px = x + Math.cos(angle) * radius;
+            double pz = z + Math.sin(angle) * radius;
+            double py = y + i * 0.028D;
+            level.sendParticles(ParticleTypes.CHERRY_LEAVES, px, py, pz, 1, 0.02, 0.02, 0.02, 0.0);
+            if (i % 2 == 0) {
+                level.sendParticles("dragon".equals(mode) ? ParticleTypes.FLAME : ParticleTypes.END_ROD,
+                        px, py, pz, 1, 0.02, 0.05, 0.02, 0.01);
+            }
+            if (i % 3 == 0) {
+                level.sendParticles(ParticleTypes.FALLING_LAVA, x, y + 1.0D, z, 1,
+                        0.45, 0.8, 0.45, 0.0);
+            }
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION, x, y + 1.0D, z, 2, 0.2, 0.2, 0.2, 0.0);
+        level.playSound(null, x, y, z, SoundEvents.EVOKER_CAST_SPELL,
+                SoundSource.PLAYERS, 0.9F, "dragon".equals(mode) ? 0.75F : 1.15F);
+        level.playSound(null, x, y, z, SoundEvents.ENDER_DRAGON_FLAP,
+                SoundSource.PLAYERS, 0.7F, 1.2F);
+    }
+
+    private static boolean isModArmor(ItemStack stack) {
+        return stack.is(JadeTransmutavel.BASIC_HELMET.get())
+                || stack.is(JadeTransmutavel.BASIC_CHEST.get())
+                || stack.is(JadeTransmutavel.BASIC_LEGS.get())
+                || stack.is(JadeTransmutavel.BASIC_BOOTS.get())
+                || stack.is(JadeTransmutavel.DRAGON_HELMET.get())
+                || stack.is(JadeTransmutavel.DRAGON_CHEST.get())
+                || stack.is(JadeTransmutavel.DRAGON_LEGS.get())
+                || stack.is(JadeTransmutavel.DRAGON_BOOTS.get());
     }
 
     public static int formIndex(String form) {
@@ -193,11 +235,19 @@ public final class TransmutableItem extends Item {
         return until > level.getGameTime();
     }
 
+    /** Progresso 0..1 da membrana moldando a forma nova (30 ticks). */
+    public static float transformProgress(ItemStack stack, Level level) {
+        long until = tag(stack).getLong(TRANSFORM_UNTIL);
+        if (until <= level.getGameTime()) return 1.0F;
+        return Math.max(0.0F, 1.0F - (until - level.getGameTime()) / 30.0F);
+    }
+
     public static void updateVisual(ItemStack stack, Level level) {
         CompoundTag data = tag(stack);
         long until = data.getLong(TRANSFORM_UNTIL);
         if (until > level.getGameTime()) {
-            setModel(stack, TRANSFORM_MODEL);
+            // forma nova já visível; a membrana cresce moldando sobre ela
+            setModel(stack, modelValue(getLevel(stack), getForm(stack), false));
             return;
         }
         if (until != 0L) {
@@ -232,10 +282,10 @@ public final class TransmutableItem extends Item {
         CompoundTag data = tag(stack);
         data.putString(FORM, form);
         data.putLong(LAST_ACTION, player.level().getGameTime());
-        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 20L);
+        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 30L);
         save(stack, data);
         refreshComponents(stack, player);
-        setModel(stack, TRANSFORM_MODEL);
+        setModel(stack, modelValue(getLevel(stack), form, false));
         player.displayClientMessage(Component.translatable("message.jadetransmutavel.form",
                 Component.translatable("form.jadetransmutavel." + form)), true);
     }
@@ -252,10 +302,10 @@ public final class TransmutableItem extends Item {
         CompoundTag data = tag(stack);
         data.putInt(LEVEL, Math.max(0, Math.min(6, level)));
         data.putLong(LAST_ACTION, player.level().getGameTime());
-        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 20L);
+        data.putLong(TRANSFORM_UNTIL, player.level().getGameTime() + 30L);
         save(stack, data);
         refreshComponents(stack, player);
-        setModel(stack, TRANSFORM_MODEL);
+        setModel(stack, modelValue(getLevel(stack), getForm(stack), false));
     }
 
     public static void copyProgress(ItemStack source, ItemStack destination, Player player) {
@@ -352,9 +402,15 @@ public final class TransmutableItem extends Item {
             if (!level.isClientSide) cycleArmorMode(stack, player);
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
-        if (level.isClientSide) return InteractionResultHolder.success(stack);
-
         String form = getForm(stack);
+        if (level.isClientSide) {
+            if (form.equals("bow") || form.equals("shield")) {
+                player.startUsingItem(hand);
+                return InteractionResultHolder.consume(stack);
+            }
+            return InteractionResultHolder.success(stack);
+        }
+
         switch (form) {
             case "shield" -> {
                 markActive(stack, level);
@@ -366,7 +422,7 @@ public final class TransmutableItem extends Item {
                 player.startUsingItem(hand);
                 return InteractionResultHolder.consume(stack);
             }
-            case "trident" -> {
+            case "trident", "spear" -> {
                 int slot = player.getInventory().selected;
                 ItemStack returning = stack.copy();
                 player.getPersistentData().putBoolean("JadeTridentLock", true);
@@ -378,15 +434,6 @@ public final class TransmutableItem extends Item {
                 player.displayClientMessage(Component.translatable("message.jadetransmutavel.trident_thrown"), true);
                 player.getCooldowns().addCooldown(this, 52);
                 return InteractionResultHolder.consume(ItemStack.EMPTY);
-            }
-            case "spear" -> {
-                Arrow spear = new Arrow(level, player, ItemStack.EMPTY, stack);
-                spear.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 2.65F, 0.55F);
-                spear.setBaseDamage(9.0D + getLevel(stack) * 1.8D);
-                level.addFreshEntity(spear);
-                player.getCooldowns().addCooldown(this, 14);
-                markActive(stack, level);
-                return InteractionResultHolder.consume(stack);
             }
             default -> {
                 markActive(stack, level);
@@ -413,8 +460,29 @@ public final class TransmutableItem extends Item {
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration) {
         if (getForm(stack).equals("bow")) {
             int drawn = getUseDuration(stack, entity) - remainingUseDuration;
-            int model = drawn >= 16 ? 9103 : drawn >= 7 ? 9102 : 9101;
-            setModel(stack, model);
+            float charge = Math.min(1.0F, drawn / 22.0F);
+            net.minecraft.world.phys.Vec3 look = entity.getLookAngle();
+            net.minecraft.world.phys.Vec3 center = entity.getEyePosition()
+                    .add(look.scale(0.9D)).add(0.0D, -0.15D, 0.0D);
+            java.util.Random r = new java.util.Random(entity.tickCount * 31L + drawn);
+            int count = 5 + (int) (charge * 11.0F);
+            for (int i = 0; i < count; i++) {
+                double a = r.nextDouble() * Math.PI * 2.0D;
+                double rad = 0.45D * (1.0D - charge * 0.75D);
+                double x = center.x + Math.cos(a) * rad;
+                double y = center.y + (r.nextDouble() - 0.5D) * rad;
+                double z = center.z + Math.sin(a) * rad;
+                if (level.isClientSide) {
+                    level.addParticle(new net.minecraft.core.particles.DustParticleOptions(
+                            new org.joml.Vector3f(1.0F, 0.55F + charge * 0.35F, 0.65F - charge * 0.5F),
+                            1.5F + charge * 1.1F), x, y, z,
+                            (center.x - x) * 0.25D, (center.y - y) * 0.25D, (center.z - z) * 0.25D);
+                }
+            }
+            if (drawn >= 10 && drawn % 3 == 0 && level.isClientSide) {
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                        center.x, center.y, center.z, 0.0D, 0.02D, 0.0D);
+            }
         }
         super.onUseTick(level, entity, stack, remainingUseDuration);
     }

@@ -132,24 +132,26 @@ public final class JadeEvents {
                     0.0D, 0.025D, 0.0D);
         }
 
-        // The jade shield blocks front-facing damage while the player is holding right-click.
+        // Escudo normal (campo de força desativado): bloqueia só de FRENTE,
+        // como shield vanilla, segurando botão direito (UseAnim.BLOCK).
         if (event.getEntity() instanceof Player defender && defender.isUsingItem()) {
             ItemStack useItem = defender.getUseItem();
             if (useItem.getItem() instanceof TransmutableItem
-                    && TransmutableItem.getForm(useItem).equals("shield")) {
-                Vec3 source = event.getSource().getSourcePosition();
-                if (source == null && event.getSource().getEntity() != null) {
-                    source = event.getSource().getEntity().position();
+                    && TransmutableItem.getForm(useItem).equals("shield")
+                    && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                    && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_SHIELD)) {
+                var srcPos = event.getSource().getSourcePosition();
+                boolean frontal = true;
+                if (srcPos != null) {
+                    var toSrc = srcPos.subtract(defender.position()).normalize();
+                    frontal = defender.getLookAngle().dot(toSrc) > 0.25D;
                 }
-                if (source != null) {
-                    Vec3 towardSource = source.subtract(defender.position()).normalize();
-                    if (defender.getLookAngle().dot(towardSource) > 0.15D) {
-                        event.setCanceled(true);
-                        defender.level().playSound(null, defender.blockPosition(),
-                                net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
-                                net.minecraft.sounds.SoundSource.PLAYERS, 0.65F, 1.15F);
-                        return;
-                    }
+                if (frontal) {
+                    event.setCanceled(true);
+                    defender.level().playSound(null, defender.blockPosition(),
+                            net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.65F, 1.15F);
+                    return;
                 }
             }
         }
@@ -168,19 +170,55 @@ public final class JadeEvents {
                 } else {
                     TransmutableItem.markActive(held, attacker.level());
                 }
+                if (TransmutableItem.getLevel(held) >= 6) {
+                    TransmutableItem.recordKill(held, attacker);
+                    attacker.displayClientMessage(Component.translatable(
+                            "message.jadetransmutavel.kill_bonus",
+                            TransmutableItem.getKills(held)), true);
+                }
             }
         }
     }
 
     @SubscribeEvent
     public void onLivingDeath(LivingDeathEvent event) {
+        var dead = event.getEntity();
+        if (!(dead instanceof Player) && !dead.level().isClientSide) {
+            var center = dead.blockPosition();
+            outer:
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dy = -2; dy <= 1; dy++) {
+                    for (int dz = -3; dz <= 3; dz++) {
+                        var check = center.offset(dx, dy, dz);
+                        if (dead.level().getBlockState(check).is(JadeTransmutavel.MOON_FLOWER.get())) {
+                            dead.level().setBlock(check,
+                                    JadeTransmutavel.BLOOD_FLOWER.get().defaultBlockState(), 3);
+                            if (dead.level() instanceof ServerLevel server) {
+                                server.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                                        check.getX() + 0.5, check.getY() + 0.6, check.getZ() + 0.5,
+                                        40, 0.4, 0.4, 0.4, 0.02);
+                            }
+                            break outer;
+                        }
+                    }
+                }
+            }
+        }
         Entity source = event.getSource().getEntity();
-        if (!(source instanceof Player player)) return;
-        ItemStack held = player.getMainHandItem();
-        if (held.getItem() instanceof TransmutableItem && TransmutableItem.getLevel(held) >= 6) {
-            TransmutableItem.recordKill(held, player);
-            player.displayClientMessage(Component.translatable(
-                    "message.jadetransmutavel.kill_bonus", TransmutableItem.getKills(held)), true);
+        if (source instanceof Player attacker) {
+            ItemStack held = attacker.getMainHandItem();
+            if (held.getItem() instanceof TransmutableItem) {
+                if (!TransmutableItem.isAutoTransformEnabled(held)) return;
+                if (TransmutableItem.isTransforming(held, attacker.level())) {
+                    event.setCanceled(true);
+                    return;
+                }
+                if (!TransmutableItem.getForm(held).equals("sword")) {
+                    TransmutableItem.setForm(held, "sword", attacker);
+                } else {
+                    TransmutableItem.markActive(held, attacker.level());
+                }
+            }
         }
     }
 
@@ -205,7 +243,7 @@ public final class JadeEvents {
         int next = -1;
         for (int slot : new int[]{0, 2, 6, 8}) {
             ItemStack material = grid.getItem(slot);
-            if (material.is(Items.STONE)) next = 1;
+            if (material.is(Items.COBBLESTONE)) next = 1;
             else if (material.is(Items.COPPER_INGOT)) next = 2;
             else if (material.is(Items.IRON_INGOT)) next = 3;
             else if (material.is(Items.GOLD_INGOT)) next = 4;
@@ -243,10 +281,6 @@ public final class JadeEvents {
                 && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.DRAGON_LEGS.get())
                 && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.DRAGON_BOOTS.get());
-        boolean boardSet = player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BOARD_HELMET.get())
-                && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
-                && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BOARD_LEGS.get())
-                && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BOARD_BOOTS.get());
 
         if (dragonSet && !player.getAbilities().mayfly) {
             player.getAbilities().mayfly = true;
@@ -259,37 +293,54 @@ public final class JadeEvents {
             player.onUpdateAbilities();
         }
 
-        if (boardSet) {
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 12, 0, true, false, false));
-            int kills = netheriteKills(player);
-            if (kills >= 0 && player.tickCount % 40 == 0) {
-                int amplifier = Math.min(3, kills / 10);
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, amplifier, true, false, false));
-            }
-            Vec3 boardVelocity = player.getDeltaMovement();
-            if (player.onGround()) {
-                player.setDeltaMovement(boardVelocity.x, Math.max(boardVelocity.y, 0.035D), boardVelocity.z);
-                player.hurtMarked = true;
-            }
-            if (player.isSprinting()) {
-                Vec3 look = player.getLookAngle();
-                Vec3 velocity = player.getDeltaMovement();
-                player.setDeltaMovement(velocity.x * 0.92D + look.x * 0.12D,
-                        Math.max(-0.18D, velocity.y), velocity.z * 0.92D + look.z * 0.12D);
-                player.hurtMarked = true;
-                if (player.tickCount % 3 == 0) {
-                    player.level().addParticle(ParticleTypes.GLOW,
-                            player.getX(), player.getY() + 0.12D, player.getZ(),
-                            -look.x * 0.05D, 0.02D, -look.z * 0.05D);
-                }
-            }
-        }
+        moonTreePollen(player);
 
         if (dragonSet && player.isFallFlying() && player.tickCount % 4 == 0) {
             player.level().addParticle(ParticleTypes.END_ROD,
                     player.getX(), player.getY() + 1.1D, player.getZ(),
                     (player.getRandom().nextDouble() - 0.5D) * 0.08D, 0.01D,
                     (player.getRandom().nextDouble() - 0.5D) * 0.08D);
+        }
+    }
+
+
+    /** Lua cheia: pólen transforma flores e grama ao redor/embaixo da copa em Flor da Lua. */
+    private void moonTreePollen(Player player) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        if (level.isDay() || level.getMoonPhase() != 0) return;
+        if (player.tickCount % 10 != 0) return;
+        var center = player.blockPosition();
+        for (int i = 0; i < 40; i++) {
+            var leaf = center.offset(
+                    player.getRandom().nextInt(33) - 16,
+                    player.getRandom().nextInt(17) - 8,
+                    player.getRandom().nextInt(33) - 16);
+            if (!level.getBlockState(leaf).is(JadeTransmutavel.MOON_LEAVES.get())) continue;
+            level.sendParticles(ParticleTypes.END_ROD,
+                    leaf.getX() + 0.5, leaf.getY() - 0.5, leaf.getZ() + 0.5,
+                    8, 1.6, 1.0, 1.6, 0.01);
+            for (int tries = 0; tries < 12; tries++) {
+                var ground = level.getHeightmapPos(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        leaf.offset(player.getRandom().nextInt(15) - 7, 0,
+                                player.getRandom().nextInt(15) - 7));
+                var state = level.getBlockState(ground);
+                if (state.is(JadeTransmutavel.MOON_FLOWER.get())
+                        || state.is(JadeTransmutavel.BLOOD_FLOWER.get())) continue;
+                boolean transformable = state.is(net.minecraft.tags.BlockTags.FLOWERS)
+                        || state.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS)
+                        || state.is(net.minecraft.world.level.block.Blocks.TALL_GRASS)
+                        || state.isAir();
+                if (!transformable) continue;
+                if (JadeTransmutavel.MOON_FLOWER.get().defaultBlockState().canSurvive(level, ground)) {
+                    level.setBlock(ground, JadeTransmutavel.MOON_FLOWER.get().defaultBlockState(), 3);
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            ground.getX() + 0.5, ground.getY() + 0.7, ground.getZ() + 0.5,
+                            16, 0.4, 0.5, 0.4, 0.02);
+                }
+                break;
+            }
+            break;
         }
     }
 
