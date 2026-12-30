@@ -120,12 +120,24 @@ public final class JadeEvents {
 
     @SubscribeEvent
     public void onIncomingDamage(LivingIncomingDamageEvent event) {
+        // Energy arrows ignite on impact and leave a short lingering flame.
+        if (event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Arrow energyArrow
+                && energyArrow.getPersistentData().getBoolean("JadeEnergyArrow")) {
+            event.getEntity().setRemainingFireTicks(Math.max(event.getEntity().getRemainingFireTicks(), 100));
+            event.getEntity().level().addParticle(net.minecraft.core.particles.ParticleTypes.FLAME,
+                    event.getEntity().getX(), event.getEntity().getY() + 0.8D, event.getEntity().getZ(),
+                    0.0D, 0.025D, 0.0D);
+        }
+
         // The jade shield blocks front-facing damage while the player is holding right-click.
         if (event.getEntity() instanceof Player defender && defender.isUsingItem()) {
             ItemStack useItem = defender.getUseItem();
             if (useItem.getItem() instanceof TransmutableItem
                     && TransmutableItem.getForm(useItem).equals("shield")) {
                 Vec3 source = event.getSource().getSourcePosition();
+                if (source == null && event.getSource().getEntity() != null) {
+                    source = event.getSource().getEntity().position();
+                }
                 if (source != null) {
                     Vec3 towardSource = source.subtract(defender.position()).normalize();
                     if (defender.getLookAngle().dot(towardSource) > 0.15D) {
@@ -215,7 +227,11 @@ public final class JadeEvents {
             int slot = player.getPersistentData().getInt(TRIDENT_SLOT);
             if (slot >= 0 && slot < 9 && player.getInventory().selected != slot) {
                 player.getInventory().selected = slot;
-                player.displayClientMessage(Component.translatable("message.jadetransmutavel.material_missing"), true);
+                long previous = player.getPersistentData().getLong("JadeTridentMessage");
+                if (player.level().getGameTime() - previous >= 20L) {
+                    player.getPersistentData().putLong("JadeTridentMessage", player.level().getGameTime());
+                    player.displayClientMessage(Component.translatable("message.jadetransmutavel.material_missing"), true);
+                }
             }
         }
 
