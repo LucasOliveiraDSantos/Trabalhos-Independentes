@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MSM",
+    "SJS",
+    "MSM"
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:gold_ingot"
+    },
+    "S": {
+      "item": "jadetransmutavel:moon_sap"
+    },
+    "J": {
+      "item": "jadetransmutavel:transmutable_heart"
+    }
+  },
+  "result": {
+    "id": "jadetransmutavel:transmutable_heart",
+    "count": 1
+  }
+}

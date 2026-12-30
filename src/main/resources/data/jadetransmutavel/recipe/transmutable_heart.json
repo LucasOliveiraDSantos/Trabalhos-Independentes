@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MSM",
+    "SJS",
+    "MSM"
+  ],
+  "key": {
+    "M": {
+      "item": "jadetransmutavel:moon_log"
+    },
+    "S": {
+      "item": "jadetransmutavel:moon_sap"
+    },
+    "J": {
+      "item": "jadetransmutavel:green_jade"
+    }
+  },
+  "result": {
+    "id": "jadetransmutavel:transmutable_heart",
+    "count": 1
+  }
+}
