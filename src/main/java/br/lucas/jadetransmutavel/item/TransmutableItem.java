@@ -100,15 +100,37 @@ public final class TransmutableItem extends Item {
             return;
         }
         CompoundTag data = tag(stack);
-        int next = (data.getInt(ARMOR_MODE) + 1) % ARMOR_MODES.length;
+        int current = Math.floorMod(data.getInt(ARMOR_MODE), ARMOR_MODES.length);
+        if (!isModeEquipped(player, ARMOR_MODES[current])) {
+            data.putLong(LAST_ACTION, player.level().getGameTime());
+            save(stack, data);
+            equipArmorMode(player, ARMOR_MODES[current]);
+            updateVisual(stack, player.level());
+            return;
+        }
+        int next = (current + 1) % ARMOR_MODES.length;
         data.putInt(ARMOR_MODE, next);
         data.putLong(LAST_ACTION, player.level().getGameTime());
         save(stack, data);
-        player.displayClientMessage(Component.translatable(
-                "message.jadetransmutavel.armor_mode",
-                Component.translatable("armor_mode.jadetransmutavel." + ARMOR_MODES[next])), true);
         equipArmorMode(player, ARMOR_MODES[next]);
         updateVisual(stack, player.level());
+    }
+
+    private static boolean isModeEquipped(Player player, String mode) {
+        return switch (mode) {
+            case "dragon" -> player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.DRAGON_HELMET.get())
+                    && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
+                    && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.DRAGON_LEGS.get())
+                    && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.DRAGON_BOOTS.get());
+            case "hoverboard" -> player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BOARD_HELMET.get())
+                    && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
+                    && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BOARD_LEGS.get())
+                    && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BOARD_BOOTS.get());
+            default -> player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BASIC_HELMET.get())
+                    && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BASIC_CHEST.get())
+                    && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BASIC_LEGS.get())
+                    && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BASIC_BOOTS.get());
+        };
     }
 
     private static void equipArmorMode(Player player, String mode) {
