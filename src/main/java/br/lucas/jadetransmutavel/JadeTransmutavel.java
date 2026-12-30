@@ -100,8 +100,10 @@ public final class JadeTransmutavel {
         for (String textureId : List.of(
                 "green_jade", "moon_sap", "moon_log", "moon_leaves", "moonshroom",
                 "green_jade_ore", "moonshroom_soup", "dragon_wing_chestplate",
-                "dragon_vine_leggings", "dragon_vine_boots", "hoverboard_chestplate",
-                "hoverboard_leggings", "hoverboard_boots", "jade_trident", "heart_transform")) {
+                "dragon_vine_leggings", "dragon_vine_boots", "dragon_wing_helmet",
+                "hoverboard_chestplate", "hoverboard_leggings", "hoverboard_boots", "hoverboard_helmet",
+                "basic_rose_helmet", "basic_rose_chestplate", "basic_rose_leggings", "basic_rose_boots",
+                "hoverboard", "jade_light_bolt", "jade_trident", "heart_transform")) {
             TEXTURE_PREVIEWS.put(textureId, ITEMS.register("texture_test_" + textureId,
                     () -> new Item(new Item.Properties())));
         }
