@@ -21,6 +21,8 @@ public final class JadeKeyMappings {
             "key.jadetransmutavel.form_wheel", GLFW.GLFW_KEY_R, "key.categories.jadetransmutavel");
     public static final KeyMapping TOGGLE_VEIN = new KeyMapping(
             "key.jadetransmutavel.vein_miner", GLFW.GLFW_KEY_APOSTROPHE, "key.categories.jadetransmutavel");
+    public static final KeyMapping TOGGLE_AUTO_TRANSFORM = new KeyMapping(
+            "key.jadetransmutavel.auto_transform", GLFW.GLFW_KEY_KP_1, "key.categories.jadetransmutavel");
 
     private JadeKeyMappings() {}
 
