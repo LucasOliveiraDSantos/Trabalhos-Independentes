@@ -239,10 +239,12 @@ public final class JadeEvents {
             }
         }
 
-        boolean dragonSet = player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
+        boolean dragonSet = player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.DRAGON_HELMET.get())
+                && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.DRAGON_CHEST.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.DRAGON_LEGS.get())
                 && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.DRAGON_BOOTS.get());
-        boolean boardSet = player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
+        boolean boardSet = player.getItemBySlot(EquipmentSlot.HEAD).is(JadeTransmutavel.BOARD_HELMET.get())
+                && player.getItemBySlot(EquipmentSlot.CHEST).is(JadeTransmutavel.BOARD_CHEST.get())
                 && player.getItemBySlot(EquipmentSlot.LEGS).is(JadeTransmutavel.BOARD_LEGS.get())
                 && player.getItemBySlot(EquipmentSlot.FEET).is(JadeTransmutavel.BOARD_BOOTS.get());
 
