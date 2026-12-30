@@ -117,6 +117,8 @@ public final class JadeTransmutavel {
         public static void recordKill(ItemStack s,Player p){CompoundTag t=tag(s);t.putInt(KILLS,Math.min(1000,t.getInt(KILLS)+1));save(s,t);refresh(s,p);}
         public static void refresh(ItemStack s,Player p){
             int l=level(s),k=kills(s);String f=form(s);
+            int model=1;for(int i=0;i<FORMS.length;i++)if(FORMS[i].equals(f)){model=i+1;break;}
+            s.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,new net.minecraft.world.item.component.CustomModelData(model));
             float damage=switch(f){case "scythe"->6F;case "axe"->7F;case "trident","spear"->7.5F;case "bow"->2F;case "pickaxe"->3F;case "shovel"->2.5F;default->5F;}+l*1.45F;
             float speed=-2.4F+Math.min(k,60)*0.04F;
             s.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,ItemAttributeModifiers.builder()
