@@ -635,6 +635,9 @@ for r,col in [(55,(46,104,83,255)),(42,(20,71,65,255)),(28,(75,137,101,255)),(14
     td.ellipse((64-r,64-r,64+r,64+r),outline=col,width=5)
 td.ellipse((55,55,73,73),fill=(14,83,72,255),outline=(186,255,228,255),width=3)
 save_static(top,BLOCKS/"moon_log_top.png")
+save_animated(top,ITEMS/"moon_log_top.png",8)
+write_item_model("moon_log_top","jadetransmutavel:item/moon_log_top",False)
+write_item_model("texture_test_moon_log_top","jadetransmutavel:item/moon_log_top",False)
 
 # Additional environmental textures.
 wood_side=make_block("moon_log")
@@ -645,6 +648,7 @@ save_static(make_light_bolt(),ITEMS/"jade_light_bolt.png")
 for stage in (1,2,3):
     save_animated(make_bow_charge(stage),ITEMS/f"bow_charge_{stage}.png",3)
     write_item_model(f"bow_charge_{stage}",f"jadetransmutavel:item/bow_charge_{stage}",True)
+    write_item_model(f"texture_test_bow_charge_{stage}",f"jadetransmutavel:item/bow_charge_{stage}",True)
 
 # Layered armor textures are applied to Minecraft's 3D biped armor model.
 create_armor_layers()
