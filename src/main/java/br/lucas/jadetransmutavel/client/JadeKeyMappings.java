@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-@EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
 public final class JadeKeyMappings {
     public static final KeyMapping OPEN_WHEEL = new KeyMapping(
             "key.jadetransmutavel.form_wheel", GLFW.GLFW_KEY_R, "key.categories.jadetransmutavel");
