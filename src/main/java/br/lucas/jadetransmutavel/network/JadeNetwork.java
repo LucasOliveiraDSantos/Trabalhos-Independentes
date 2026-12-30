@@ -42,7 +42,8 @@ public final class JadeNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("2")
                 .playToServer(SelectForm.TYPE, SelectForm.STREAM_CODEC, JadeNetwork::handleSelectForm)
-                .playToServer(ToggleVeinMiner.TYPE, ToggleVeinMiner.STREAM_CODEC, JadeNetwork::handleVeinToggle)\n                .playToServer(ToggleAutoTransform.TYPE, ToggleAutoTransform.STREAM_CODEC, JadeNetwork::handleAutoTransform);
+                .playToServer(ToggleVeinMiner.TYPE, ToggleVeinMiner.STREAM_CODEC, JadeNetwork::handleVeinToggle)
+                .playToServer(ToggleAutoTransform.TYPE, ToggleAutoTransform.STREAM_CODEC, JadeNetwork::handleAutoTransform);
     }
 
     private static void handleSelectForm(SelectForm payload, IPayloadContext context) {
