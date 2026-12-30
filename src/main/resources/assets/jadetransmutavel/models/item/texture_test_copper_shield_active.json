@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jadetransmutavel:item/variants/copper_shield_active"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "jadetransmutavel:item/jade_atlas"
+    "layer0": "jadetransmutavel:item/green_jade"
   },
   "overrides": [
     {
@@ -764,7 +764,7 @@
       "predicate": {
         "custom_model_data": 9000
       },
-      "model": "jadetransmutavel:item/variants/heart_transform"
+      "model": "jadetransmutavel:item/heart_transform"
     }
   ]
 }

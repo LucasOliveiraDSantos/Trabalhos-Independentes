@@ -1,41 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "jadetransmutavel:item/jade_atlas"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        7.5
-      ],
-      "to": [
-        16,
-        16,
-        8.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            5.714285714285714,
-            11.2,
-            6.857142857142857,
-            12.8
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            5.714285714285714,
-            11.2,
-            6.857142857142857,
-            12.8
-          ],
-          "texture": "#layer0",
-          "rotation": 180
-        }
-      }
-    }
-  ]
+    "layer0": "jadetransmutavel:item/variants/diamond_trident_idle"
+  }
 }

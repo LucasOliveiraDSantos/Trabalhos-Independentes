@@ -1,27 +1,17 @@
-# Jade Transmutável 0.2 — NeoForge 1.21.1
+# Jade Transmutável 0.2.0 — Texture QA build
+
 Minecraft 1.21.1 · NeoForge 21.1.269 · Java 21.
 
+## Texture QA
+A second Creative Mode tab named **Jade Transmutável — Teste de Texturas** now contains a separate item for every material/form/state sprite (126 items) and every supporting item/block/armor icon texture. This makes every PNG directly inspectable in an inventory and in item frames.
+
+The texture source sprite sheet is stored at `assets/source/jade_sprite_source.png`. Before Gradle packages resources, `scripts/prepare_textures.py` generates independent 16x16 animated PNGs and individual `.mcmeta` files for each texture. The build also generates separate block PNGs, unique Green Jade and Moon Sap sprites, the Jade Trident projectile sprite, armor layer files and the crisp circular HUD backing.
+
 ## Controls
-- **R** opens the circular form HUD. Move the mouse over a form and click to choose it.
-- **'** toggles Vein Miner (Iron level and above).
-- The held heart auto-switches to pickaxe/axe/shovel when mining matching blocks and to sword when a living target is hit.
-- Form changes and tier upgrades play a one-second morph animation; attacks/mining are locked while it is playing.
-
-## Material tiers and visuals
-Moonwood → Stone → Copper → Iron → Gold → Diamond → Netherite.
-Each tier and each form has its own animated pixel-art state in the living-jade atlas. The heart pulses slowly while idle and glows/pulses faster while active.
-
-## Forms
-Sword, scythe, pickaxe, axe, shovel, energy bow, Poseidon-style thrown trident, spear, living shield.
-The energy bow creates flaming energy arrows and needs no ammunition. The trident is physically thrown, creates a slowing earth-bloom after 2.5 seconds and re-forms in the launch hotbar slot. Vein Miner extracts only adjacent identical blocks (it never mixes stone and deepslate).
-
-## Armor sets
-- Dragon Vine set (chestplate, leggings, boots): full set grants Creative-style flight.
-- Living Hoverboard set (chestplate, leggings, boots): sprint acceleration and passive regeneration scaling with Netherite-heart kills.
-- Moonshroom Soup gives nutrition and night vision.
-
-## Crafting
-The heart uses Green Jade in the center, Moon Sap in the cross and Moonwood in the corners. Upgrades use the heart in the center, Moon Sap in the cross and the next tier's material in the corners. The six armor pieces and the Moonshroom Soup have recipes in the recipe folder.
+- **R** opens the form wheel.
+- **Shift + right-click** cycles armor mode: Basic / Dragon / Hoverboard. It no longer cycles the tool form.
+- **'** toggles Vein Miner.
 
 ## Build
-Use JDK 21 with Gradle 9.2.1: `gradle clean build`. GitHub Actions also compiles every commit.
+Run `python -m pip install Pillow && python scripts/prepare_textures.py`, then `gradle clean build` with JDK 21.
+GitHub Actions performs the texture-generation step before Gradle automatically.

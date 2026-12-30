@@ -1,41 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "jadetransmutavel:item/jade_atlas"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        7.5
-      ],
-      "to": [
-        16,
-        16,
-        8.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            11.428571428571429,
-            11.2,
-            12.571428571428571,
-            12.8
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            11.428571428571429,
-            11.2,
-            12.571428571428571,
-            12.8
-          ],
-          "texture": "#layer0",
-          "rotation": 180
-        }
-      }
-    }
-  ]
+    "layer0": "jadetransmutavel:item/variants/netherite_sword_active"
+  }
 }

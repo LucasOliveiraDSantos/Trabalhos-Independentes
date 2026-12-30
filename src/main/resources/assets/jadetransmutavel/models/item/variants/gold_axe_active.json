@@ -1,41 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "jadetransmutavel:item/jade_atlas"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        7.5
-      ],
-      "to": [
-        16,
-        16,
-        8.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            9.142857142857142,
-            8,
-            10.285714285714286,
-            9.6
-          ],
-          "texture": "#layer0"
-        },
-        "south": {
-          "uv": [
-            9.142857142857142,
-            8,
-            10.285714285714286,
-            9.6
-          ],
-          "texture": "#layer0",
-          "rotation": 180
-        }
-      }
-    }
-  ]
+    "layer0": "jadetransmutavel:item/variants/gold_axe_active"
+  }
 }

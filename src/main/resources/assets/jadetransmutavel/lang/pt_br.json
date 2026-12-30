@@ -56,9 +56,16 @@
   "tooltip.jadetransmutavel.level": "Nível: %s/%s — %s",
   "tooltip.jadetransmutavel.form": "Forma atual: %s",
   "tooltip.jadetransmutavel.kills": "Abates acumulados: %s",
-  "tooltip.jadetransmutavel.controls": "R: roda de formas | ': Vein Miner (Ferro+)",
+  "tooltip.jadetransmutavel.controls": "R: roda de formas | Shift + botão direito: modo de armadura | ': Vein Miner",
   "tooltip.jadetransmutavel.lifesteal": "Netherite: recupera vida a cada golpe acertado.",
   "tooltip.jadetransmutavel.killspeed": "Netherite: cada abate aumenta a velocidade de ataque.",
   "tooltip.jadetransmutavel.dragon_set": "Conjunto completo concede voo livre, como no criativo.",
-  "tooltip.jadetransmutavel.hover_set": "Conjunto completo concede aceleração e regeneração passiva escalável."
+  "tooltip.jadetransmutavel.hover_set": "Conjunto completo concede aceleração e regeneração passiva escalável.",
+  "itemGroup.jadetransmutavel_texture_tests": "Jade Transmutável — Teste de Texturas",
+  "item.jadetransmutavel.jade_trident_projectile": "Tridente de Jade (projétil)",
+  "message.jadetransmutavel.armor_mode": "Modo de armadura: %s",
+  "armor_mode.jadetransmutavel.basic": "Armadura básica",
+  "armor_mode.jadetransmutavel.dragon": "Armadura dracônica",
+  "armor_mode.jadetransmutavel.hoverboard": "Hoverboard",
+  "tooltip.jadetransmutavel.armor_mode": "Shift + botão direito: alterar modo de armadura (%s)"
 }
