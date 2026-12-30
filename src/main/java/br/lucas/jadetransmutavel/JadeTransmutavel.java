@@ -120,11 +120,29 @@ public final class JadeTransmutavel {
                 toughness, 0.08F);
     }
 
+    public static final Holder<ArmorMaterial> BASIC_MATERIAL =
+            Holder.direct(armorMaterial("basic_rose", 3, 6, 5, 3, 1.5F));
     public static final Holder<ArmorMaterial> DRAGON_MATERIAL =
-            Holder.direct(armorMaterial("dragon_vine", 7, 5, 3, 2.5F));
+            Holder.direct(armorMaterial("dragon_vine", 5, 8, 6, 4, 2.5F));
     public static final Holder<ArmorMaterial> HOVERBOARD_MATERIAL =
-            Holder.direct(armorMaterial("hoverboard_vine", 6, 5, 3, 2.0F));
+            Holder.direct(armorMaterial("hoverboard_vine", 3, 6, 5, 3, 2.0F));
 
+    public static final DeferredItem<ArmorItem> BASIC_HELMET = ITEMS.register("basic_rose_helmet",
+            () -> new ArmorItem(BASIC_MATERIAL, ArmorItem.Type.HELMET,
+                    new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(28))));
+    public static final DeferredItem<ArmorItem> BASIC_CHEST = ITEMS.register("basic_rose_chestplate",
+            () -> new ArmorItem(BASIC_MATERIAL, ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(28))));
+    public static final DeferredItem<ArmorItem> BASIC_LEGS = ITEMS.register("basic_rose_leggings",
+            () -> new ArmorItem(BASIC_MATERIAL, ArmorItem.Type.LEGGINGS,
+                    new Item.Properties().durability(ArmorItem.Type.LEGGINGS.getDurability(28))));
+    public static final DeferredItem<ArmorItem> BASIC_BOOTS = ITEMS.register("basic_rose_boots",
+            () -> new ArmorItem(BASIC_MATERIAL, ArmorItem.Type.BOOTS,
+                    new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(28))));
+
+    public static final DeferredItem<ArmorItem> DRAGON_HELMET = ITEMS.register("dragon_wing_helmet",
+            () -> new ArmorItem(DRAGON_MATERIAL, ArmorItem.Type.HELMET,
+                    new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(38))));
     public static final DeferredItem<ArmorItem> DRAGON_CHEST = ITEMS.register("dragon_wing_chestplate",
             () -> new ArmorItem(DRAGON_MATERIAL, ArmorItem.Type.CHESTPLATE,
                     new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(38))));
@@ -164,10 +182,18 @@ public final class JadeTransmutavel {
                     output.accept(MOONSHROOM_ITEM.get());
                     output.accept(GREEN_JADE_ORE_ITEM.get());
                     output.accept(MOONSHROOM_SOUP.get());
+                    output.accept(JADE_LIGHT_BOLT.get());
+                    output.accept(HOVERBOARD_DISPLAY.get());
+                    output.accept(BASIC_HELMET.get());
+                    output.accept(BASIC_CHEST.get());
+                    output.accept(BASIC_LEGS.get());
+                    output.accept(BASIC_BOOTS.get());
+                    output.accept(DRAGON_HELMET.get());
                     output.accept(DRAGON_CHEST.get());
                     output.accept(DRAGON_LEGS.get());
                     output.accept(DRAGON_BOOTS.get());
-                    output.accept(BOARD_HELMET.get());\n                    output.accept(BOARD_CHEST.get());
+                    output.accept(BOARD_HELMET.get());
+                    output.accept(BOARD_CHEST.get());
                     output.accept(BOARD_LEGS.get());
                     output.accept(BOARD_BOOTS.get());
                 }).build());
