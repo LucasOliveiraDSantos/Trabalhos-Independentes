@@ -1,28 +1,27 @@
-# Jade Transmutável — NeoForge 1.21.1
-Minecraft Java 1.21.1 · NeoForge 21.1.269 · Java 21.
+# Jade Transmutável 0.2 — NeoForge 1.21.1
+Minecraft 1.21.1 · NeoForge 21.1.269 · Java 21.
 
-## Base jogável
-- Coração Transmutável craftado com Jade Verde no centro, Seiva Lunar em cruz e Tronco Lunar nos quatro cantos.
-- Sete níveis: Madeira Lunar, Pedra, Cobre, Ferro, Ouro, Diamante e Netherite.
-- Receitas de evolução preservam nível, forma e contagem de abates do Coração central por evento de crafting.
-- Formas: espada, foice, picareta, machado, pá, arco, tridente, lança, asas de dragão, hoverboard e escudo.
-- Shift + botão direito alterna manualmente as formas.
-- Ao iniciar mineração, a ferramenta reconhece automaticamente pedra/minérios, madeira ou terra.
-- Arco dispara flechas; tridente e lança lançam projéteis; escudo bloqueia enquanto o botão direito é mantido.
-- Asas: dois toques rápidos em Espaço enquanto cai iniciam planagem. Mantenha o Coração na mão principal.
-- Hoverboard: botão direito dá impulso; correr no ar mantém velocidade.
-- Netherite recupera vida a cada golpe bem-sucedido e acumula velocidade de ataque por abate.
-- Árvores lunares, cogumelos luminosos e minério de jade são gerados em cavernas subterrâneas do Overworld entre Y -56 e -8.
-- Troncos lunares têm 22% de chance de fornecer Seiva Lunar.
+## Controls
+- **R** opens the circular form HUD. Move the mouse over a form and click to choose it.
+- **'** toggles Vein Miner (Iron level and above).
+- The held heart auto-switches to pickaxe/axe/shovel when mining matching blocks and to sword when a living target is hit.
+- Form changes and tier upgrades play a one-second morph animation; attacks/mining are locked while it is playing.
 
-## Receitas
-Coração inicial ou evolução (M = Madeira Lunar/material seguinte, S = Seiva Lunar, J = Jade Verde/Coração):
-```
-M S M
-S J S
-M S M
-```
-Ordem de evolução: Pedra, Lingote de Cobre, Lingote de Ferro, Lingote de Ouro, Diamante e Lingote de Netherite.
+## Material tiers and visuals
+Moonwood → Stone → Copper → Iron → Gold → Diamond → Netherite.
+Each tier and each form has its own animated pixel-art state in the living-jade atlas. The heart pulses slowly while idle and glows/pulses faster while active.
+
+## Forms
+Sword, scythe, pickaxe, axe, shovel, energy bow, Poseidon-style thrown trident, spear, living shield.
+The energy bow creates flaming energy arrows and needs no ammunition. The trident is physically thrown, creates a slowing earth-bloom after 2.5 seconds and re-forms in the launch hotbar slot. Vein Miner extracts only adjacent identical blocks (it never mixes stone and deepslate).
+
+## Armor sets
+- Dragon Vine set (chestplate, leggings, boots): full set grants Creative-style flight.
+- Living Hoverboard set (chestplate, leggings, boots): sprint acceleration and passive regeneration scaling with Netherite-heart kills.
+- Moonshroom Soup gives nutrition and night vision.
+
+## Crafting
+The heart uses Green Jade in the center, Moon Sap in the cross and Moonwood in the corners. Upgrades use the heart in the center, Moon Sap in the cross and the next tier's material in the corners. The six armor pieces and the Moonshroom Soup have recipes in the recipe folder.
 
 ## Build
-O GitHub Actions compila o projeto com JDK 21 e publica o JAR como artefato em cada push. Localmente, execute `gradle build` com Gradle 9.2.1.
+Use JDK 21 with Gradle 9.2.1: `gradle clean build`. GitHub Actions also compiles every commit.

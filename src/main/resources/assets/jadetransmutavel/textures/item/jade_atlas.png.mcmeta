@@ -1,0 +1,13 @@
+{
+  "animation": {
+    "frametime": 5,
+    "width": 224,
+    "height": 160,
+    "frames": [
+      0,
+      1,
+      2,
+      3
+    ]
+  }
+}

@@ -1,74 +1,770 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/heart_of_the_sea"
+    "layer0": "jadetransmutavel:item/jade_atlas"
   },
   "overrides": [
     {
       "predicate": {
         "custom_model_data": 1
       },
-      "model": "minecraft:item/diamond_sword"
+      "model": "jadetransmutavel:item/variants/moonwood_sword_active"
     },
     {
       "predicate": {
         "custom_model_data": 2
       },
-      "model": "minecraft:item/diamond_hoe"
+      "model": "jadetransmutavel:item/variants/moonwood_sword_idle"
     },
     {
       "predicate": {
         "custom_model_data": 3
       },
-      "model": "minecraft:item/diamond_pickaxe"
+      "model": "jadetransmutavel:item/variants/moonwood_scythe_active"
     },
     {
       "predicate": {
         "custom_model_data": 4
       },
-      "model": "minecraft:item/diamond_axe"
+      "model": "jadetransmutavel:item/variants/moonwood_scythe_idle"
     },
     {
       "predicate": {
         "custom_model_data": 5
       },
-      "model": "minecraft:item/diamond_shovel"
+      "model": "jadetransmutavel:item/variants/moonwood_pickaxe_active"
     },
     {
       "predicate": {
         "custom_model_data": 6
       },
-      "model": "minecraft:item/bow"
+      "model": "jadetransmutavel:item/variants/moonwood_pickaxe_idle"
     },
     {
       "predicate": {
         "custom_model_data": 7
       },
-      "model": "minecraft:item/trident"
+      "model": "jadetransmutavel:item/variants/moonwood_axe_active"
     },
     {
       "predicate": {
         "custom_model_data": 8
       },
-      "model": "minecraft:item/trident"
+      "model": "jadetransmutavel:item/variants/moonwood_axe_idle"
     },
     {
       "predicate": {
         "custom_model_data": 9
       },
-      "model": "minecraft:item/elytra"
+      "model": "jadetransmutavel:item/variants/moonwood_shovel_active"
     },
     {
       "predicate": {
         "custom_model_data": 10
       },
-      "model": "minecraft:item/minecart"
+      "model": "jadetransmutavel:item/variants/moonwood_shovel_idle"
     },
     {
       "predicate": {
         "custom_model_data": 11
       },
-      "model": "minecraft:item/shield"
+      "model": "jadetransmutavel:item/variants/moonwood_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 12
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 13
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 14
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 15
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 16
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 17
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 18
+      },
+      "model": "jadetransmutavel:item/variants/moonwood_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 19
+      },
+      "model": "jadetransmutavel:item/variants/stone_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 20
+      },
+      "model": "jadetransmutavel:item/variants/stone_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 21
+      },
+      "model": "jadetransmutavel:item/variants/stone_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 22
+      },
+      "model": "jadetransmutavel:item/variants/stone_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 23
+      },
+      "model": "jadetransmutavel:item/variants/stone_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 24
+      },
+      "model": "jadetransmutavel:item/variants/stone_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 25
+      },
+      "model": "jadetransmutavel:item/variants/stone_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 26
+      },
+      "model": "jadetransmutavel:item/variants/stone_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 27
+      },
+      "model": "jadetransmutavel:item/variants/stone_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 28
+      },
+      "model": "jadetransmutavel:item/variants/stone_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 29
+      },
+      "model": "jadetransmutavel:item/variants/stone_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 30
+      },
+      "model": "jadetransmutavel:item/variants/stone_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 31
+      },
+      "model": "jadetransmutavel:item/variants/stone_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 32
+      },
+      "model": "jadetransmutavel:item/variants/stone_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 33
+      },
+      "model": "jadetransmutavel:item/variants/stone_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 34
+      },
+      "model": "jadetransmutavel:item/variants/stone_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 35
+      },
+      "model": "jadetransmutavel:item/variants/stone_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 36
+      },
+      "model": "jadetransmutavel:item/variants/stone_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 37
+      },
+      "model": "jadetransmutavel:item/variants/copper_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 38
+      },
+      "model": "jadetransmutavel:item/variants/copper_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 39
+      },
+      "model": "jadetransmutavel:item/variants/copper_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 40
+      },
+      "model": "jadetransmutavel:item/variants/copper_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 41
+      },
+      "model": "jadetransmutavel:item/variants/copper_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 42
+      },
+      "model": "jadetransmutavel:item/variants/copper_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 43
+      },
+      "model": "jadetransmutavel:item/variants/copper_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 44
+      },
+      "model": "jadetransmutavel:item/variants/copper_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 45
+      },
+      "model": "jadetransmutavel:item/variants/copper_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 46
+      },
+      "model": "jadetransmutavel:item/variants/copper_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 47
+      },
+      "model": "jadetransmutavel:item/variants/copper_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 48
+      },
+      "model": "jadetransmutavel:item/variants/copper_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 49
+      },
+      "model": "jadetransmutavel:item/variants/copper_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 50
+      },
+      "model": "jadetransmutavel:item/variants/copper_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 51
+      },
+      "model": "jadetransmutavel:item/variants/copper_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 52
+      },
+      "model": "jadetransmutavel:item/variants/copper_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 53
+      },
+      "model": "jadetransmutavel:item/variants/copper_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 54
+      },
+      "model": "jadetransmutavel:item/variants/copper_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 55
+      },
+      "model": "jadetransmutavel:item/variants/iron_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 56
+      },
+      "model": "jadetransmutavel:item/variants/iron_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 57
+      },
+      "model": "jadetransmutavel:item/variants/iron_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 58
+      },
+      "model": "jadetransmutavel:item/variants/iron_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 59
+      },
+      "model": "jadetransmutavel:item/variants/iron_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 60
+      },
+      "model": "jadetransmutavel:item/variants/iron_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 61
+      },
+      "model": "jadetransmutavel:item/variants/iron_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 62
+      },
+      "model": "jadetransmutavel:item/variants/iron_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 63
+      },
+      "model": "jadetransmutavel:item/variants/iron_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 64
+      },
+      "model": "jadetransmutavel:item/variants/iron_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 65
+      },
+      "model": "jadetransmutavel:item/variants/iron_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 66
+      },
+      "model": "jadetransmutavel:item/variants/iron_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 67
+      },
+      "model": "jadetransmutavel:item/variants/iron_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 68
+      },
+      "model": "jadetransmutavel:item/variants/iron_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 69
+      },
+      "model": "jadetransmutavel:item/variants/iron_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 70
+      },
+      "model": "jadetransmutavel:item/variants/iron_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 71
+      },
+      "model": "jadetransmutavel:item/variants/iron_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 72
+      },
+      "model": "jadetransmutavel:item/variants/iron_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73
+      },
+      "model": "jadetransmutavel:item/variants/gold_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 74
+      },
+      "model": "jadetransmutavel:item/variants/gold_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 75
+      },
+      "model": "jadetransmutavel:item/variants/gold_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 76
+      },
+      "model": "jadetransmutavel:item/variants/gold_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 77
+      },
+      "model": "jadetransmutavel:item/variants/gold_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 78
+      },
+      "model": "jadetransmutavel:item/variants/gold_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 79
+      },
+      "model": "jadetransmutavel:item/variants/gold_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 80
+      },
+      "model": "jadetransmutavel:item/variants/gold_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 81
+      },
+      "model": "jadetransmutavel:item/variants/gold_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 82
+      },
+      "model": "jadetransmutavel:item/variants/gold_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 83
+      },
+      "model": "jadetransmutavel:item/variants/gold_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 84
+      },
+      "model": "jadetransmutavel:item/variants/gold_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 85
+      },
+      "model": "jadetransmutavel:item/variants/gold_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 86
+      },
+      "model": "jadetransmutavel:item/variants/gold_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 87
+      },
+      "model": "jadetransmutavel:item/variants/gold_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 88
+      },
+      "model": "jadetransmutavel:item/variants/gold_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 89
+      },
+      "model": "jadetransmutavel:item/variants/gold_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 90
+      },
+      "model": "jadetransmutavel:item/variants/gold_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 91
+      },
+      "model": "jadetransmutavel:item/variants/diamond_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 92
+      },
+      "model": "jadetransmutavel:item/variants/diamond_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 93
+      },
+      "model": "jadetransmutavel:item/variants/diamond_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 94
+      },
+      "model": "jadetransmutavel:item/variants/diamond_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 95
+      },
+      "model": "jadetransmutavel:item/variants/diamond_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 96
+      },
+      "model": "jadetransmutavel:item/variants/diamond_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 97
+      },
+      "model": "jadetransmutavel:item/variants/diamond_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 98
+      },
+      "model": "jadetransmutavel:item/variants/diamond_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 99
+      },
+      "model": "jadetransmutavel:item/variants/diamond_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 100
+      },
+      "model": "jadetransmutavel:item/variants/diamond_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 101
+      },
+      "model": "jadetransmutavel:item/variants/diamond_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 102
+      },
+      "model": "jadetransmutavel:item/variants/diamond_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 103
+      },
+      "model": "jadetransmutavel:item/variants/diamond_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 104
+      },
+      "model": "jadetransmutavel:item/variants/diamond_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 105
+      },
+      "model": "jadetransmutavel:item/variants/diamond_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 106
+      },
+      "model": "jadetransmutavel:item/variants/diamond_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 107
+      },
+      "model": "jadetransmutavel:item/variants/diamond_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 108
+      },
+      "model": "jadetransmutavel:item/variants/diamond_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 109
+      },
+      "model": "jadetransmutavel:item/variants/netherite_sword_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 110
+      },
+      "model": "jadetransmutavel:item/variants/netherite_sword_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 111
+      },
+      "model": "jadetransmutavel:item/variants/netherite_scythe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 112
+      },
+      "model": "jadetransmutavel:item/variants/netherite_scythe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 113
+      },
+      "model": "jadetransmutavel:item/variants/netherite_pickaxe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 114
+      },
+      "model": "jadetransmutavel:item/variants/netherite_pickaxe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 115
+      },
+      "model": "jadetransmutavel:item/variants/netherite_axe_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 116
+      },
+      "model": "jadetransmutavel:item/variants/netherite_axe_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 117
+      },
+      "model": "jadetransmutavel:item/variants/netherite_shovel_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 118
+      },
+      "model": "jadetransmutavel:item/variants/netherite_shovel_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 119
+      },
+      "model": "jadetransmutavel:item/variants/netherite_bow_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 120
+      },
+      "model": "jadetransmutavel:item/variants/netherite_bow_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 121
+      },
+      "model": "jadetransmutavel:item/variants/netherite_trident_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 122
+      },
+      "model": "jadetransmutavel:item/variants/netherite_trident_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 123
+      },
+      "model": "jadetransmutavel:item/variants/netherite_spear_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 124
+      },
+      "model": "jadetransmutavel:item/variants/netherite_spear_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 125
+      },
+      "model": "jadetransmutavel:item/variants/netherite_shield_active"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 126
+      },
+      "model": "jadetransmutavel:item/variants/netherite_shield_idle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9000
+      },
+      "model": "jadetransmutavel:item/variants/heart_transform"
     }
   ]
 }

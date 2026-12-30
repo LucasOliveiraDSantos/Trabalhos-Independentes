@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jadetransmutavel:item/jade_atlas"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7.5
+      ],
+      "to": [
+        16,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            1.6,
+            1.1428571428571428,
+            3.2
+          ],
+          "texture": "#layer0"
+        },
+        "south": {
+          "uv": [
+            0,
+            1.6,
+            1.1428571428571428,
+            3.2
+          ],
+          "texture": "#layer0",
+          "rotation": 180
+        }
+      }
+    }
+  ]
+}

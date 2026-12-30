@@ -1,6 +1,73 @@
 {
-  "parent": "minecraft:block/cross",
   "textures": {
-    "cross": "minecraft:block/brown_mushroom"
-  }
+    "cross": "jadetransmutavel:item/jade_atlas"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        7.5
+      ],
+      "to": [
+        16,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2.2857142857142856,
+            14.4,
+            3.4285714285714284,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "south": {
+          "uv": [
+            2.2857142857142856,
+            14.4,
+            3.4285714285714284,
+            16
+          ],
+          "texture": "#cross",
+          "rotation": 180
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        0,
+        0
+      ],
+      "to": [
+        8.5,
+        16,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            2.2857142857142856,
+            14.4,
+            3.4285714285714284,
+            16
+          ],
+          "texture": "#cross"
+        },
+        "west": {
+          "uv": [
+            2.2857142857142856,
+            14.4,
+            3.4285714285714284,
+            16
+          ],
+          "texture": "#cross",
+          "rotation": 180
+        }
+      }
+    }
+  ]
 }

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "M M",
+    "MJM",
+    "MSM"
+  ],
+  "key": {
+    "M": {
+      "item": "jadetransmutavel:moon_log"
+    },
+    "J": {
+      "item": "jadetransmutavel:green_jade"
+    },
+    "S": {
+      "item": "jadetransmutavel:moon_sap"
+    }
+  },
+  "result": {
+    "id": "jadetransmutavel:dragon_wing_chestplate",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "M M",
+    "C C"
+  ],
+  "key": {
+    "M": {
+      "item": "jadetransmutavel:moon_log"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "jadetransmutavel:hoverboard_boots",
+    "count": 1
+  }
+}

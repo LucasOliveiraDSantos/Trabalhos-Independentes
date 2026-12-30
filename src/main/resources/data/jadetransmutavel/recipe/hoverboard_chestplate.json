@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CMC",
+    "MJM",
+    "MCM"
+  ],
+  "key": {
+    "M": {
+      "item": "jadetransmutavel:moon_log"
+    },
+    "J": {
+      "item": "jadetransmutavel:green_jade"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "id": "jadetransmutavel:hoverboard_chestplate",
+    "count": 1
+  }
+}
