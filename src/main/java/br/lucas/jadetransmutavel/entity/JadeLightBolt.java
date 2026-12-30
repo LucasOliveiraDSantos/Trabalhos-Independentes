@@ -32,7 +32,7 @@ public final class JadeLightBolt extends Snowball {
         if (level().isClientSide) return;
         if (result instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
             target.hurt(level().damageSources().indirectMagic(this, getOwner()), impactDamage);
-            target.setSecondsOnFire(2);
+            target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 40));
             target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 50, 0, false, true, true));
         }
         if (level() instanceof ServerLevel server) {
