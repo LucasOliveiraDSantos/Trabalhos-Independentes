@@ -97,7 +97,6 @@ public final class JadeTransmutavel {
             .icon(()->TRANSMUTABLE_HEART.get().getDefaultInstance())
             .displayItems((p,o)->{o.accept(TRANSMUTABLE_HEART.get());o.accept(GREEN_JADE.get());o.accept(MOON_SAP.get());o.accept(MOON_LOG_ITEM.get());o.accept(MOON_LEAVES_ITEM.get());o.accept(MOONSHROOM_ITEM.get());o.accept(GREEN_JADE_ORE_ITEM.get());}).build());
         bus.addListener(JadeNetwork::register);
-        bus.addListener(JadeTransmutavel::registerPayloads);
         NeoForge.EVENT_BUS.register(new JadeEvents());
     }
 
