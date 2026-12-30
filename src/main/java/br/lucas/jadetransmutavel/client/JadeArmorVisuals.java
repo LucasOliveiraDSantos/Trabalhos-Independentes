@@ -79,7 +79,7 @@ public final class JadeArmorVisuals {
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(0.0D, 0.035D, 0.01D);
-        pose.mulPose(Axis.YP.rotationDegrees(0.0F));
+        pose.mulPose(Axis.YP.rotationDegrees(90.0F));
         pose.scale(0.043F, 0.043F, 0.043F);
         VertexConsumer vertices = event.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(HOVERBOARD));
         int light = event.getPackedLight();
