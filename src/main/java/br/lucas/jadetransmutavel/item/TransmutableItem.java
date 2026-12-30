@@ -1,7 +1,7 @@
 package br.lucas.jadetransmutavel.item;
 
 import br.lucas.jadetransmutavel.JadeTransmutavel;
-import br.lucas.jadetransmutavel.entity.JadeThrownTrident;
+import br.lucas.jadetransmutavel.entity.JadeThrownTrident;\nimport br.lucas.jadetransmutavel.entity.JadeLightBolt;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
@@ -12,7 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.EquipmentSlot;\nimport net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -40,7 +40,7 @@ public final class TransmutableItem extends Item {
     public static final String LAST_ACTION = "JadeLastAction";
     public static final String TRANSFORM_UNTIL = "JadeTransformUntil";
     public static final String VISUAL_MODEL = "JadeVisualModel";
-    public static final String ARMOR_MODE = "JadeArmorMode";
+    public static final String ARMOR_MODE = "JadeArmorMode";\n    public static final String AUTO_TRANSFORM = "JadeAutoTransform";
     private static final String[] ARMOR_MODES = {"basic", "dragon", "hoverboard"};
     public static final String[] FORMS = {"sword", "scythe", "pickaxe", "axe", "shovel", "bow", "trident", "spear", "shield"};
     private static final String[] LEVEL_NAMES = {"Madeira Lunar", "Pedra", "Cobre", "Ferro", "Ouro", "Diamante", "Netherite"};
@@ -72,7 +72,7 @@ public final class TransmutableItem extends Item {
         return "sword";
     }
 
-    public static String getArmorMode(ItemStack stack) {
+    public static boolean isAutoTransformEnabled(ItemStack stack) {\n        CompoundTag data = tag(stack);\n        return !data.contains(AUTO_TRANSFORM) || data.getBoolean(AUTO_TRANSFORM);\n    }\n\n    public static void setAutoTransformEnabled(ItemStack stack, boolean enabled, Player player) {\n        CompoundTag data = tag(stack);\n        data.putBoolean(AUTO_TRANSFORM, enabled);\n        save(stack, data);\n        player.displayClientMessage(Component.translatable(enabled\n                ? "message.jadetransmutavel.auto_transform_on"\n                : "message.jadetransmutavel.auto_transform_off"), true);\n    }\n\n    public static String getArmorMode(ItemStack stack) {
         int index = Math.max(0, Math.min(ARMOR_MODES.length - 1, tag(stack).getInt(ARMOR_MODE)));
         return ARMOR_MODES[index];
     }
@@ -91,6 +91,42 @@ public final class TransmutableItem extends Item {
                 "message.jadetransmutavel.armor_mode",
                 Component.translatable("armor_mode.jadetransmutavel." + ARMOR_MODES[next])), true);
         updateVisual(stack, player.level());
+    }
+
+    private static void equipArmorMode(Player player, String mode) {
+        ItemStack[] desired = switch (mode) {
+            case "dragon" -> new ItemStack[] {
+                    new ItemStack(JadeTransmutavel.DRAGON_HELMET.get()),
+                    new ItemStack(JadeTransmutavel.DRAGON_CHEST.get()),
+                    new ItemStack(JadeTransmutavel.DRAGON_LEGS.get()),
+                    new ItemStack(JadeTransmutavel.DRAGON_BOOTS.get())
+            };
+            case "hoverboard" -> new ItemStack[] {
+                    new ItemStack(JadeTransmutavel.BOARD_HELMET.get()),
+                    new ItemStack(JadeTransmutavel.BOARD_CHEST.get()),
+                    new ItemStack(JadeTransmutavel.BOARD_LEGS.get()),
+                    new ItemStack(JadeTransmutavel.BOARD_BOOTS.get())
+            };
+            default -> new ItemStack[] {
+                    new ItemStack(JadeTransmutavel.BASIC_HELMET.get()),
+                    new ItemStack(JadeTransmutavel.BASIC_CHEST.get()),
+                    new ItemStack(JadeTransmutavel.BASIC_LEGS.get()),
+                    new ItemStack(JadeTransmutavel.BASIC_BOOTS.get())
+            };
+        };
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack old = player.getItemBySlot(slots[i]);
+            if (!old.isEmpty()) {
+                ItemStack returned = old.copy();
+                player.setItemSlot(slots[i], ItemStack.EMPTY);
+                if (!player.getInventory().add(returned)) player.drop(returned, false);
+            }
+            player.setItemSlot(slots[i], desired[i]);
+        }
+        player.displayClientMessage(Component.translatable(
+                "message.jadetransmutavel.armor_equipped",
+                Component.translatable("armor_mode.jadetransmutavel." + mode)), true);
     }
 
     public static int formIndex(String form) {
@@ -284,15 +320,8 @@ public final class TransmutableItem extends Item {
                 return InteractionResultHolder.consume(stack);
             }
             case "bow" -> {
-                Arrow arrow = new Arrow(level, player, ItemStack.EMPTY, stack);
-                arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 3.25F, 0.65F);
-                arrow.igniteForSeconds(5.0F);
-                arrow.getPersistentData().putBoolean("JadeEnergyArrow", true);
-                arrow.setBaseDamage(8.0D + getLevel(stack) * 1.75D);
-                arrow.setCritArrow(true);
-                level.addFreshEntity(arrow);
-                player.getCooldowns().addCooldown(this, 8);
                 markActive(stack, level);
+                player.startUsingItem(hand);
                 return InteractionResultHolder.consume(stack);
             }
             case "trident" -> {
@@ -326,12 +355,45 @@ public final class TransmutableItem extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return getForm(stack).equals("shield") ? 72000 : 0;
+        return getForm(stack).equals("shield") || getForm(stack).equals("bow") ? 72000 : 0;
     }
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return getForm(stack).equals("shield") ? UseAnim.BLOCK : UseAnim.NONE;
+        return switch (getForm(stack)) {
+            case "shield" -> UseAnim.BLOCK;
+            case "bow" -> UseAnim.BOW;
+            default -> UseAnim.NONE;
+        };
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration) {
+        if (getForm(stack).equals("bow")) {
+            int drawn = getUseDuration(stack, entity) - remainingUseDuration;
+            int model = drawn >= 16 ? 9103 : drawn >= 7 ? 9102 : 9101;
+            setModel(stack, model);
+        }
+        super.onUseTick(level, entity, stack, remainingUseDuration);
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        if (!(entity instanceof Player player) || level.isClientSide || !getForm(stack).equals("bow")) return;
+        int drawn = getUseDuration(stack, entity) - timeLeft;
+        if (drawn < 4) {
+            player.displayClientMessage(Component.translatable("message.jadetransmutavel.light_not_ready"), true);
+            updateVisual(stack, level);
+            return;
+        }
+        float charge = Math.min(1.0F, drawn / 22.0F);
+        float damage = (5.5F + getLevel(stack) * 1.65F) * (0.45F + 0.55F * charge);
+        JadeLightBolt bolt = new JadeLightBolt(level, player, damage);
+        bolt.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+                1.8F + charge * 2.2F, 0.25F);
+        level.addFreshEntity(bolt);
+        player.getCooldowns().addCooldown(this, 6);
+        markActive(stack, level);
     }
 
     @Override
