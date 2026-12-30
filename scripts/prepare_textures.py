@@ -615,6 +615,7 @@ extra_images={
  "basic_rose_leggings":armor_icon("basic","leggings"),
  "basic_rose_boots":armor_icon("basic","boots"),
  "hoverboard":make_hoverboard(),
+ "dragon_wings":make_wings(),
  "jade_light_bolt":make_light_bolt(),
  "jade_trident":make_weapon("diamond","trident",True)
 }
@@ -647,6 +648,14 @@ for stage in (1,2,3):
 
 # Layered armor textures are applied to Minecraft's 3D biped armor model.
 create_armor_layers()
+for family in ("basic_rose","dragon_vine","hoverboard_vine"):
+    for layer in (1,2):
+        layer_name=f"{family}_layer_{layer}"
+        atlas=Image.open(ASSETS/f"textures/models/armor/{layer_name}.png").convert("RGBA")
+        preview=canvas()
+        preview.alpha_composite(atlas,(0,32))
+        save_animated(preview,ITEMS/f"{layer_name}.png",8)
+        write_item_model(f"texture_test_{layer_name}",f"jadetransmutavel:item/{layer_name}",False)
 
 # Build the heart model's charging states without changing its 126 form/material overrides.
 heart_model=MODELS/"transmutable_heart.json"
