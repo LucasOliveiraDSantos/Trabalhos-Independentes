@@ -7,10 +7,10 @@
   ],
   "key": {
     "M": {
-      "item": "minecraft:stone"
+      "item": "minecraft:cobblestone"
     },
     "S": {
-      "item": "jadetransmutavel:moon_sap"
+      "item": "jadetransmutavel:bottled_blood_rose"
     },
     "J": {
       "item": "jadetransmutavel:transmutable_heart"

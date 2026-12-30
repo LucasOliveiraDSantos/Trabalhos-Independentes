@@ -1,9 +1,13 @@
 {
   "type": "neoforge:add_features",
-  "biomes": "#minecraft:is_overworld",
-  "features": [
-    "jadetransmutavel:moon_tree",
-    "jadetransmutavel:moonshroom_patch"
+  "biomes": [
+    "minecraft:jagged_peaks",
+    "minecraft:frozen_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:snowy_slopes"
   ],
-  "step": "underground_decoration"
+  "features": [
+    "jadetransmutavel:moon_tree"
+  ],
+  "step": "vegetal_decoration"
 }
