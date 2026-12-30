@@ -2,7 +2,6 @@ package br.lucas.jadetransmutavel;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -54,7 +53,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -125,11 +124,10 @@ public final class JadeTransmutavel {
                 .add(Attributes.ATTACK_DAMAGE,new AttributeModifier(ResourceLocation.fromNamespaceAndPath(MODID,"jade_damage"),damage,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND)
                 .add(Attributes.ATTACK_SPEED,new AttributeModifier(ResourceLocation.fromNamespaceAndPath(MODID,"jade_speed"),speed,AttributeModifier.Operation.ADD_VALUE),EquipmentSlotGroup.MAINHAND).build());
             if(p==null)return;
-            HolderLookup.RegistryLookup<Block> lookup=p.level().registryAccess().lookupOrThrow(Registries.BLOCK);
             List<Tool.Rule> rules=new ArrayList<>();float mining=2.5F+l*1.15F;
-            if(f.equals("pickaxe"))rules.add(Tool.Rule.minesAndDrops(lookup.getOrThrow(BlockTags.MINEABLE_WITH_PICKAXE),mining));
-            else if(f.equals("axe"))rules.add(Tool.Rule.minesAndDrops(lookup.getOrThrow(BlockTags.MINEABLE_WITH_AXE),mining));
-            else if(f.equals("shovel"))rules.add(Tool.Rule.minesAndDrops(lookup.getOrThrow(BlockTags.MINEABLE_WITH_SHOVEL),mining));
+            if(f.equals("pickaxe"))rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE,mining));
+            else if(f.equals("axe"))rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_AXE,mining));
+            else if(f.equals("shovel"))rules.add(Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_SHOVEL,mining));
             if(rules.isEmpty())s.remove(net.minecraft.core.component.DataComponents.TOOL);
             else s.set(net.minecraft.core.component.DataComponents.TOOL,new Tool(rules,1F,1));
         }
@@ -156,7 +154,7 @@ public final class JadeTransmutavel {
                     if(f.equals("bow")&&!creative&&!p.getInventory().contains(new ItemStack(Items.ARROW))){p.displayClientMessage(Component.translatable("message.jadetransmutavel.need_arrow"),true);return InteractionResultHolder.fail(s);}
                     ItemStack ammo=f.equals("bow")?new ItemStack(Items.ARROW):ItemStack.EMPTY;
                     Arrow arrow=new Arrow(level,p,ammo,s);arrow.shootFromRotation(p,p.getXRot(),p.getYRot(),0F,f.equals("bow")?3F:2.65F,1F);level.addFreshEntity(arrow);
-                    if(f.equals("bow")&&!creative)p.getInventory().removeItem(new ItemStack(Items.ARROW),1);
+                    if(f.equals("bow")&&!creative){int arrowSlot=p.getInventory().findSlotMatchingItem(new ItemStack(Items.ARROW));if(arrowSlot>=0)p.getInventory().removeItem(arrowSlot,1);}
                     p.getCooldowns().addCooldown(this,8);return InteractionResultHolder.consume(s);
                 }
                 case "wings"->{p.displayClientMessage(Component.translatable("message.jadetransmutavel.double_jump"),true);return InteractionResultHolder.success(s);}
