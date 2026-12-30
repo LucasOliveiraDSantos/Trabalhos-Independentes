@@ -107,7 +107,7 @@ def draw_handle(draw, points, accent):
     for i in range(2, len(points)-1, 2):
         x, y = points[i]
         draw.line((x-5, y-3, x+5, y+3), fill=(13, 28, 35, 255), width=2)
-    thorn_vine(d, [(points[0][0]-4, points[0][1]+4), (points[1][0]+2, points[1][1]-4),
+    thorn_vine(draw, [(points[0][0]-4, points[0][1]+4), (points[1][0]+2, points[1][1]-4),
                 (points[-2][0]-2, points[-2][1]+2), (points[-1][0]+3, points[-1][1]-5)],
                3, CRIMSON)
 
