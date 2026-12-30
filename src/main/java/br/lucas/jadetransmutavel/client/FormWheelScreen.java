@@ -87,7 +87,8 @@ public final class FormWheelScreen extends Screen {
             }
         }
 
-        graphics.fill(cx - 59, cy - 31, cx + 59, cy + 31, 0xF40B0716);\n        graphics.fill(cx - 56, cy - 28, cx + 56, cy + 28, 0xEE31102B);
+        graphics.fill(cx - 59, cy - 31, cx + 59, cy + 31, 0xF40B0716);
+        graphics.fill(cx - 56, cy - 28, cx + 56, cy + 28, 0xEE31102B);
         graphics.drawCenteredString(font, Component.translatable("screen.jadetransmutavel.form_wheel"), cx, cy - 18, 0xFFFF93B7);
         graphics.drawCenteredString(font,
                 Component.translatable("tooltip.jadetransmutavel.level", level + 1, 7,
