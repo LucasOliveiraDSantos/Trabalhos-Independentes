@@ -104,3 +104,18 @@ dependencies {
     implementation 'dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1'
     jarJar 'dev.kosmx.player-anim:player-animation-lib-forge:[2.0.4,2.1)'
 }
+
+// Diagnostico de CI: expoe a causa da falha como anotacao do GitHub Actions
+// (os logs completos exigem acesso admin ao repositorio).
+gradle.buildFinished { result ->
+    if (result.failure) {
+        def chain = []
+        def cause = result.failure
+        while (cause != null && chain.size() < 6) {
+            chain << "${cause.class.simpleName}: ${cause.message}"
+            cause = cause.cause
+        }
+        def msg = chain.join(' | ').replace('%', '%25').replace('\n', '%0A').replace('\r', '')
+        println "::error title=Build failure::${msg.take(3000)}"
+    }
+}
