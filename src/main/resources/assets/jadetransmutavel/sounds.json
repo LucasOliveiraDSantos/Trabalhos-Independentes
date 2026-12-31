@@ -1,0 +1,1248 @@
+{
+  "entity.void_colossus.ambient_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.ambient",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.void_colossus.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.void_colossus.hurt_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.hurt",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.void_colossus.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.chime",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.void_colossus.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.teleport",
+        "type": "event",
+        "pitch": 1.5,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.void_colossus.attack_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.attack_impact",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.void_colossus.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither.hurt",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.void_colossus.death_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.warden.death",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.void_colossus.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.break",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.void_colossus.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.enderman.death",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.acid_devourer.ambient_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/acid_devourer/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.acid_devourer.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.bubble_pop",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.acid_devourer.hurt_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/acid_devourer/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.acid_devourer.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.hurt",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.acid_devourer.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.slide",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.35
+      }
+    ]
+  },
+  "entity.acid_devourer.attack_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/acid_devourer/attack",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.acid_devourer.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.bubble_column.whirlpool_inside",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.3
+      }
+    ]
+  },
+  "entity.acid_devourer.death_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/acid_devourer/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.acid_devourer.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.death",
+        "type": "event",
+        "pitch": 0.85,
+        "volume": 0.45
+      }
+    ]
+  },
+  "entity.acid_devourer.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.honey_block.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.glacial_lament.ambient_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.ambient",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.glacial_lament.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.powder_snow.hit",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.glacial_lament.hurt_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.glacial_lament.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.hurt",
+        "type": "event",
+        "pitch": 0.85,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.glacial_lament.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_cluster.hit",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.glacial_lament.attack_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.glacial_lament.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.glacial_lament.attack_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.8
+      }
+    ]
+  },
+  "entity.glacial_lament.death_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.1
+      }
+    ]
+  },
+  "entity.glacial_lament.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.stray.death",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.glacial_lament.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.powder_snow.break",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "entity.magma_hound.ambient_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_hound/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_hound.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.pop",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.magma_hound.hurt_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_hound/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_hound.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.magma_cube.hurt",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.magma_hound.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.4
+      }
+    ]
+  },
+  "entity.magma_hound.attack_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_hound/attack",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_hound.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.fox.bite",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.magma_hound.death_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_hound/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_hound.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.magma_cube.death",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.magma_hound.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "pitch": 0.85,
+        "volume": 0.55
+      }
+    ]
+  },
+  "entity.magma_pillar.ambient_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_pillar/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_pillar.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.ambient",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.45
+      }
+    ]
+  },
+  "entity.magma_pillar.hurt_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_pillar/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_pillar.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.magma_cube.squish",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.6
+      }
+    ]
+  },
+  "entity.magma_pillar.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.basalt.break",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.magma_pillar.attack_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_pillar/attack",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_pillar.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.attack",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "entity.magma_pillar.death_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/magma_pillar/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.magma_pillar.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.magma_cube.death",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.65
+      }
+    ]
+  },
+  "entity.magma_pillar.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.forest_spirit.ambient_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/forest_spirit/ambient",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.forest_spirit.ambient_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.hit",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.27
+      }
+    ]
+  },
+  "entity.forest_spirit.ambient_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.moss.hit",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.23
+      }
+    ]
+  },
+  "entity.forest_spirit.hurt_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/forest_spirit/hurt",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.forest_spirit.hurt_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.hurt",
+        "type": "event",
+        "pitch": 0.65,
+        "volume": 0.41
+      }
+    ]
+  },
+  "entity.forest_spirit.hurt_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.32
+      }
+    ]
+  },
+  "entity.forest_spirit.attack_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/forest_spirit/attack",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.forest_spirit.attack_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "pitch": 0.75,
+        "volume": 0.41
+      }
+    ]
+  },
+  "entity.forest_spirit.attack_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.moss.break",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.27
+      }
+    ]
+  },
+  "entity.forest_spirit.death_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/forest_spirit/death",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.forest_spirit.death_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.break",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "entity.forest_spirit.death_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.41
+      }
+    ]
+  },
+  "entity.forest_spirit.emerge_1": {
+    "sounds": [
+      {
+        "name": "jadetransmutavel:entity/forest_spirit/emerge",
+        "volume": 1.0
+      }
+    ]
+  },
+  "entity.forest_spirit.emerge_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "pitch": 0.55,
+        "volume": 0.41
+      }
+    ]
+  },
+  "entity.forest_spirit.emerge_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.moss.break",
+        "type": "event",
+        "pitch": 0.7,
+        "volume": 0.36
+      }
+    ]
+  },
+  "item.form.sword.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.sword.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.sword.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.sword.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.sword.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 1.7,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.scythe.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.62,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.form.scythe.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.scythe.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.scythe.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.62,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.form.scythe.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.vex.charge",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.pickaxe.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.pickaxe.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.pickaxe.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.pickaxe.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.pickaxe.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.axe.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.axe.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.axe.strip",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.axe.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.axe.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.axe.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:item.axe.strip",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.shovel.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.hit",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.shovel.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.grass.hit",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.shovel.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.shovel.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.hit",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.shovel.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.grass.hit",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.bow.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.bow.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.5
+      }
+    ]
+  },
+  "item.form.bow.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.bow.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.arrow.shoot",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.bow.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.breeze.shoot",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.5
+      }
+    ]
+  },
+  "item.form.trident.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.trident.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.trident.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.trident.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 0.95
+      }
+    ]
+  },
+  "item.form.trident.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.riptide_1",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.spear.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.spear.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.spear.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.spear.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ]
+  },
+  "item.form.spear.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 0.7
+      }
+    ]
+  },
+  "item.form.shield.hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.form.shield.hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.55
+      }
+    ]
+  },
+  "item.form.shield.transform_1": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 1.45,
+        "volume": 0.65
+      }
+    ]
+  },
+  "item.form.shield.transform_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "item.form.shield.transform_3": {
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.55
+      }
+    ]
+  },
+  "block.jade.stone_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.hit",
+        "type": "event",
+        "pitch": 1.25,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.jade.stone_hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "pitch": 1.9,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.jade.stone_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.stone.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.jade.stone_break_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.pling",
+        "type": "event",
+        "pitch": 1.6,
+        "volume": 0.65
+      }
+    ]
+  },
+  "block.jade.wood_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.hit",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 0.95
+      }
+    ]
+  },
+  "block.jade.wood_hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:item.axe.strip",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.jade.wood_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.cherry_wood.break",
+        "type": "event",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.jade.dirt_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.hit",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.jade.dirt_hit_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.grass.hit",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.65
+      }
+    ]
+  },
+  "block.jade.dirt_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.gravel.break",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.jade.dirt_break_2": {
+    "sounds": [
+      {
+        "name": "minecraft:block.grass.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.7
+      }
+    ]
+  },
+  "block.jade.glass_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.hit",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.jade.glass_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.glass.break",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.jade.leaves_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.hit",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.jade.leaves_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.azalea_leaves.break",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 1.0
+      }
+    ]
+  },
+  "block.jade.snow_hit_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.hit",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 0.9
+      }
+    ]
+  },
+  "block.jade.snow_break_1": {
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 1.0
+      }
+    ]
+  }
+}

@@ -7,7 +7,8 @@
   "mixins": [],
   "client": [
     "PlayerModelMixin",
-    "ItemRendererMixin"
+    "ItemRendererMixin",
+    "CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1
