@@ -1,31 +1,29 @@
 package br.lucas.jadetransmutavel.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent.Post;
 
-/**
- * No Fragmento Lunar é sempre noite de lua cheia — tempo visual separado:
- * só o céu do cliente muda; fora do bioma o tempo real volta.
- */
 @EventBusSubscriber(modid = "jadetransmutavel", value = Dist.CLIENT)
 public final class MoonBiomeSky {
-    private MoonBiomeSky() {
-    }
+   private MoonBiomeSky() {
+   }
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
-        var biome = mc.level.getBiome(mc.player.blockPosition());
-        if (biome.is(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.BIOME,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                        "jadetransmutavel", "moon_trees")))) {
-            // dia 0, meia-noite: lua cheia travada no céu
-            if (mc.level.getDayTime() != 18000L) mc.level.setDayTime(18000L);
-        }
-    }
+   @SubscribeEvent
+   public static void onClientTick(Post var0) {
+      Minecraft var1 = Minecraft.getInstance();
+      if (var1.level != null && var1.player != null) {
+         Holder var2 = var1.level.getBiome(var1.player.blockPosition());
+         if (var2.is(ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "moon_trees")))
+            && var1.level.getDayTime() != 18000L) {
+            var1.level.setDayTime(18000L);
+         }
+      }
+   }
 }

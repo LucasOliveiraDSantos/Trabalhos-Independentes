@@ -12,22 +12,26 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Aura da arma colada no objeto: no HEAD do render do item, a pose é
- * exatamente a da mão (1ª ou 3ª pessoa); desenhamos o modelo escalado e
- * tingido ali, e o item normal renderiza por cima em seguida.
- */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
-    @Inject(method = "render(Lnet/minecraft/world/item/ItemStack;"
-            + "Lnet/minecraft/world/item/ItemDisplayContext;Z"
-            + "Lcom/mojang/blaze3d/vertex/PoseStack;"
-            + "Lnet/minecraft/client/renderer/MultiBufferSource;II"
-            + "Lnet/minecraft/client/resources/model/BakedModel;)V",
-            at = @At("HEAD"))
-    private void jadeWeaponAura(ItemStack stack, ItemDisplayContext context, boolean leftHand,
-                                PoseStack pose, MultiBufferSource buffer, int light, int overlay,
-                                BakedModel model, CallbackInfo ci) {
-        AuraFx.weaponModelAura(stack, context, leftHand, pose, buffer, model);
-    }
+   @Inject(
+      method = "render(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/resources/model/BakedModel;)V",
+      at = @At("HEAD")
+   )
+   private void jadeWeaponAura(
+      ItemStack var1, ItemDisplayContext var2, boolean var3, PoseStack var4, MultiBufferSource var5, int var6, int var7, BakedModel var8, CallbackInfo var9
+   ) {
+      AuraFx.shieldBlockTransform(var1, var2, var3, var4);
+      AuraFx.weaponModelAura(var1, var2, var3, var4, var5, var8);
+   }
+
+   @Inject(
+      method = "render(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/resources/model/BakedModel;)V",
+      at = @At("TAIL")
+   )
+   private void jadeShieldPop(
+      ItemStack var1, ItemDisplayContext var2, boolean var3, PoseStack var4, MultiBufferSource var5, int var6, int var7, BakedModel var8, CallbackInfo var9
+   ) {
+      AuraFx.shieldBlockPop(var4);
+   }
 }

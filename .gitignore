@@ -1,0 +1,24 @@
+# Gradle / build
+.gradle/
+build/
+run/
+run-data/
+out/
+
+# IDE
+.idea/
+*.iml
+.eclipse/
+.classpath
+.project
+.settings/
+bin/
+.vscode/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Temporários
+*.log
+hs_err_pid*

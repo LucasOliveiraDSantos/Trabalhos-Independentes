@@ -1,63 +1,67 @@
 package br.lucas.jadetransmutavel.client.anim;
 
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import br.lucas.jadetransmutavel.JadeTransmutavel;
 import br.lucas.jadetransmutavel.item.TransmutableItem;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre;
 
-/**
- * Combate próprio inspirado nos giros amplos da Antitheus (Weapons of
- * Miracles), sem mod externo: cada golpe alterna arco, cada 4º golpe é
- * giro completo com anel de pétalas; espada corta em arco carmesim.
- */
-@EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = "jadetransmutavel", value = Dist.CLIENT)
 public final class CombatFx {
-    private static final Map<UUID, Integer> LAST_SWING = new HashMap<>();
-    private static final Map<UUID, Integer> COMBO = new HashMap<>();
+   private static final Map<UUID, Integer> LAST_SWING = new HashMap<>();
+   private static final Map<UUID, Integer> COMBO = new HashMap<>();
 
-    private CombatFx() {}
+   private CombatFx() {
+   }
 
-    @SubscribeEvent
-    public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
-        Player player = event.getEntity();
-        var held = player.getMainHandItem();
-        if (!held.is(JadeTransmutavel.TRANSMUTABLE_HEART.get())) return;
-        int swing = player.swingTime;
-        int last = LAST_SWING.getOrDefault(player.getUUID(), 0);
-        LAST_SWING.put(player.getUUID(), swing);
-        if (swing <= 0 || swing < last) return;
-        String form = TransmutableItem.getForm(held);
-        boolean scythe = "scythe".equals(form);
-        if (!scythe && !"sword".equals(form)) return;
-        if (swing == 1) {
-            COMBO.merge(player.getUUID(), 1, Integer::sum);
-        }
-        int combo = COMBO.getOrDefault(player.getUUID(), 1);
-        float p = swing / 6.0F;
-        double yaw = Math.toRadians(player.getYRot());
-        double radius = scythe ? 2.6D : 1.7D;
-        double height = scythe ? 1.35D : 1.25D;
-        boolean flip = combo % 2 == 0;
-        double start = -yaw + (flip ? 2.2D : -2.2D) * (1.0D - p);
-        AnimApi.arc(player, scythe ? ParticleTypes.CHERRY_LEAVES : ParticleTypes.CRIMSON_SPORE,
-                radius, height + Math.sin(p * Math.PI) * 0.35D, start,
-                (flip ? -1.0D : 1.0D) * 1.5D, scythe ? 34 : 22);
-        AnimApi.arc(player, ParticleTypes.END_ROD, radius * 0.92D, height,
-                start, (flip ? -1.0D : 1.0D) * 1.2D, 14);
-        AnimApi.arc(player, ParticleTypes.CHERRY_LEAVES, radius * 1.08D,
-                height - 0.25D, start, (flip ? -1.0D : 1.0D) * 1.7D, 18);
-        if (combo % 4 == 0 && swing <= 3) {
-            AnimApi.ring(player, ParticleTypes.CHERRY_LEAVES, radius + swing * 0.35D, 36);
-            AnimApi.arc(player, ParticleTypes.CRIMSON_SPORE, radius, height,
-                    -yaw, Math.PI * 2.0D, 40);
-        }
-    }
+   @SubscribeEvent
+   public static void onRenderPlayer(Pre var0) {
+      Player var1 = var0.getEntity();
+      ItemStack var2 = var1.getMainHandItem();
+      if (var2.is((Item)JadeTransmutavel.TRANSMUTABLE_HEART.get())) {
+         int var3 = var1.swingTime;
+         int var4 = LAST_SWING.getOrDefault(var1.getUUID(), 0);
+         LAST_SWING.put(var1.getUUID(), var3);
+         if (var3 > 0 && var3 >= var4) {
+            String var5 = TransmutableItem.getForm(var2);
+            boolean var6 = "scythe".equals(var5);
+            if (var6 || "sword".equals(var5)) {
+               if (var3 == 1) {
+                  COMBO.merge(var1.getUUID(), 1, Integer::sum);
+               }
+
+               int var7 = COMBO.getOrDefault(var1.getUUID(), 1);
+               float var8 = var3 / 6.0F;
+               double var9 = Math.toRadians(var1.getYRot());
+               double var11 = var6 ? 2.6 : 1.7;
+               double var13 = var6 ? 1.35 : 1.25;
+               boolean var15 = var7 % 2 == 0;
+               double var16 = -var9 + (var15 ? 2.2 : -2.2) * (1.0 - var8);
+               AnimApi.arc(
+                  var1,
+                  var6 ? ParticleTypes.CHERRY_LEAVES : ParticleTypes.CRIMSON_SPORE,
+                  var11,
+                  var13 + Math.sin(var8 * Math.PI) * 0.35,
+                  var16,
+                  (var15 ? -1.0 : 1.0) * 1.5,
+                  var6 ? 34 : 22
+               );
+               AnimApi.arc(var1, ParticleTypes.END_ROD, var11 * 0.92, var13, var16, (var15 ? -1.0 : 1.0) * 1.2, 14);
+               AnimApi.arc(var1, ParticleTypes.CHERRY_LEAVES, var11 * 1.08, var13 - 0.25, var16, (var15 ? -1.0 : 1.0) * 1.7, 18);
+               if (var7 % 4 == 0 && var3 <= 3) {
+                  AnimApi.ring(var1, ParticleTypes.CHERRY_LEAVES, var11 + var3 * 0.35, 36);
+                  AnimApi.arc(var1, ParticleTypes.CRIMSON_SPORE, var11, var13, -var9, Math.PI * 2, 40);
+               }
+            }
+         }
+      }
+   }
 }

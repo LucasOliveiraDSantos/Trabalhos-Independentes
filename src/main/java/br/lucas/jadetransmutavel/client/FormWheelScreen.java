@@ -1,166 +1,287 @@
 package br.lucas.jadetransmutavel.client;
 
-import br.lucas.jadetransmutavel.JadeTransmutavel;
+import br.lucas.jadetransmutavel.client.anim.CinematicFx;
 import br.lucas.jadetransmutavel.item.TransmutableItem;
 import br.lucas.jadetransmutavel.network.JadeNetwork;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * HUD circular do Coração Transmutável, refeito: claro, legível e do tamanho da tela.
- * Ícones grandes das formas, nome em cada slot e centro com nível/modo.
- */
 public final class FormWheelScreen extends Screen {
-    private static final ResourceLocation BACKGROUND =
-            ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "textures/gui/form_wheel.png");
-    private static final ResourceLocation ROSE_ANIM =
-            ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID, "textures/gui/rose_anim.png");
-    private static final String[] TIERS =
-            {"moonwood", "stone", "copper", "iron", "gold", "diamond", "netherite"};
-    private int hovered = -1;
+   private static final ResourceLocation ROSE_ANIM = ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "textures/gui/rose_anim.png");
+   private static final String[] TIERS = new String[]{"moonwood", "stone", "copper", "iron", "gold", "diamond", "netherite"};
+   private int hovered = -1;
+   private static final int TOTAL = TransmutableItem.FORMS.length + 2;
+   private static final String[] ARMORS = new String[]{"basic", "dragon"};
+   private static final int ROSE_ACCENT = -45683;
+   private static final int DRAGON_ACCENT = -20422;
+   private static final int TEAL = -13246264;
 
-    public FormWheelScreen() {
-        super(Component.translatable("screen.jadetransmutavel.form_wheel"));
-    }
+   public FormWheelScreen() {
+      super(Component.translatable("screen.jadetransmutavel.form_wheel"));
+   }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+   public boolean isPauseScreen() {
+      return false;
+   }
 
-    /** Sem blur de menu e sem escurecer: o HUD é desenhado nítido sobre o jogo. */
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    }
+   public void renderBackground(GuiGraphics var1, int var2, int var3, float var4) {
+   }
 
-    private float scale() {
-        return Math.max(0.62F, Math.min(1.12F, Math.min(width, height) / 470.0F));
-    }
+   private float scale() {
+      return Math.max(0.62F, Math.min(1.12F, Math.min(this.width, this.height) / 470.0F));
+   }
 
-    private int radius() {
-        return (int) (148 * scale());
-    }
+   private int radius() {
+      return (int)(142.0F * this.scale());
+   }
 
-    private int slotX(int index) {
-        double angle = -Math.PI / 2.0D + Math.PI * 2.0D * index / TransmutableItem.FORMS.length;
-        return width / 2 + (int) (radius() * Math.cos(angle));
-    }
+   private boolean isArmor(int var1) {
+      return var1 >= TransmutableItem.FORMS.length;
+   }
 
-    private int slotY(int index) {
-        double angle = -Math.PI / 2.0D + Math.PI * 2.0D * index / TransmutableItem.FORMS.length;
-        return height / 2 + (int) (radius() * Math.sin(angle));
-    }
+   private int cardW() {
+      return (int)(168.0F * this.scale());
+   }
 
-    private int findHovered(double mouseX, double mouseY) {
-        int r = (int) (30 * scale());
-        for (int i = 0; i < TransmutableItem.FORMS.length; i++) {
-            double dx = mouseX - slotX(i);
-            double dy = mouseY - slotY(i);
-            if (dx * dx + dy * dy <= (double) r * r) return i;
-        }
-        return -1;
-    }
+   private int cardH() {
+      return (int)(112.0F * this.scale());
+   }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, width, height, 0x2E14081F);
-        float s = scale();
-        int cx = width / 2;
-        int cy = height / 2;
-        int wheel = (int) (392 * s);
-        graphics.blit(BACKGROUND, cx - wheel / 2, cy - wheel / 2, wheel, wheel,
-                0.0F, 0.0F, 512, 512, 512, 512);
+   private int cardX(int var1) {
+      return var1 == TransmutableItem.FORMS.length ? (int)(26.0F * this.scale()) : this.width - this.cardW() - (int)(26.0F * this.scale());
+   }
 
-        // rosa animada girando atrás do painel central
-        int roseSize = (int) (210 * s);
-        int roseFrame = (int) ((System.currentTimeMillis() / 140) % 8);
-        graphics.pose().pushPose();
-        graphics.pose().translate(cx, cy, 0);
-        graphics.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(
-                (System.currentTimeMillis() % 24000) / 24000.0F * 360.0F));
-        graphics.blit(ROSE_ANIM, -roseSize / 2, -roseSize / 2, roseSize, roseSize,
-                0.0F, roseFrame * 128.0F, 128, 128, 128, 1024);
-        graphics.pose().popPose();
+   private int cardY(int var1) {
+      return var1 == TransmutableItem.FORMS.length ? (int)(26.0F * this.scale()) : this.height - this.cardH() - (int)(26.0F * this.scale());
+   }
 
-        ItemStack held = Minecraft.getInstance().player == null
-                ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
-        boolean isHeart = held.getItem() instanceof TransmutableItem;
-        int level = isHeart ? TransmutableItem.getLevel(held) : 0;
-        String current = isHeart ? TransmutableItem.getForm(held) : "sword";
-        hovered = findHovered(mouseX, mouseY);
+   private int slotX(int var1) {
+      if (this.isArmor(var1)) {
+         return this.cardX(var1) + this.cardW() / 2;
+      } else {
+         double var2 = (-Math.PI / 2) + (Math.PI * 2) * var1 / TransmutableItem.FORMS.length;
+         return this.width / 2 + (int)(this.radius() * Math.cos(var2));
+      }
+   }
 
-        int slot = (int) (56 * s);
-        int icon = (int) (44 * s);
-        for (int i = 0; i < TransmutableItem.FORMS.length; i++) {
-            String form = TransmutableItem.FORMS[i];
-            int x = slotX(i);
-            int y = slotY(i);
-            boolean selected = form.equals(current);
-            boolean focus = i == hovered;
-            int half = slot / 2 + (focus ? 3 : 0);
+   private int slotY(int var1) {
+      if (this.isArmor(var1)) {
+         return this.cardY(var1) + this.cardH() / 2;
+      } else {
+         double var2 = (-Math.PI / 2) + (Math.PI * 2) * var1 / TransmutableItem.FORMS.length;
+         return this.height / 2 + (int)(this.radius() * Math.sin(var2));
+      }
+   }
 
-            int frame = focus ? 0xFFFF4D8D : selected ? 0xFF35E0C8 : 0xFFE8DFF2;
-            graphics.fill(x - half, y - half, x + half, y + half, frame);
-            graphics.fill(x - half + 3, y - half + 3, x + half - 3, y + half - 3, 0xF22A1233);
-            graphics.fill(x - half + 6, y - half + 6, x + half - 6, y + half - 6,
-                    focus ? 0xFF4A1B4D : 0xFF38193F);
-
-            ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(JadeTransmutavel.MODID,
-                    "textures/item/variants/" + TIERS[level] + "_" + form + "_active.png");
-            graphics.blit(tex, x - icon / 2, y - icon / 2, icon, icon,
-                    0.0F, 0.0F, 128, 128, 128, 512);
-
-            Component label = Component.translatable("form.jadetransmutavel." + form);
-            int labelColor = focus ? 0xFFFFD7E8 : selected ? 0xFF9CF5E4 : 0xFFF3EAFB;
-            graphics.drawCenteredString(font, label, x + 1, y + half + 5, 0xFF1A0B22);
-            graphics.drawCenteredString(font, label, x, y + half + 4, labelColor);
-            if (selected) {
-                graphics.fill(x - 3, y - half - 8, x + 3, y - half - 2, 0xFF35E0C8);
+   private int findHovered(double var1, double var3) {
+      for (int var5 = 0; var5 < TOTAL; var5++) {
+         if (this.isArmor(var5)) {
+            if (var1 >= this.cardX(var5) && var1 <= this.cardX(var5) + this.cardW() && var3 >= this.cardY(var5) && var3 <= this.cardY(var5) + this.cardH()) {
+               return var5;
             }
-        }
+         } else {
+            int var6 = (int)(34.0F * this.scale());
+            double var7 = var1 - this.slotX(var5);
+            double var9 = var3 - this.slotY(var5);
+            if (var7 * var7 + var9 * var9 <= (double)var6 * var6) {
+               return var5;
+            }
+         }
+      }
 
-        int panelW = (int) (196 * s);
-        int panelH = (int) (86 * s);
-        graphics.fill(cx - panelW / 2, cy - panelH / 2, cx + panelW / 2, cy + panelH / 2, 0xF7FFF3F8);
-        graphics.fill(cx - panelW / 2 + 3, cy - panelH / 2 + 3,
-                cx + panelW / 2 - 3, cy + panelH / 2 - 3, 0xFF2E1438);
-        graphics.drawCenteredString(font,
-                Component.translatable("screen.jadetransmutavel.form_wheel"),
-                cx, cy - panelH / 2 + 10, 0xFFFF8FB8);
-        graphics.drawCenteredString(font,
-                Component.translatable("tooltip.jadetransmutavel.level", level + 1, 7,
-                        Component.translatable("tier.jadetransmutavel." + level)),
-                cx, cy - 8, 0xFFFFFFFF);
-        String shown = hovered >= 0 ? TransmutableItem.FORMS[hovered] : current;
-        graphics.drawCenteredString(font,
-                Component.translatable("form.jadetransmutavel." + shown),
-                cx, cy + 6, 0xFF7CF2DC);
-        graphics.drawCenteredString(font,
-                Component.translatable("screen.jadetransmutavel.select"),
-                cx, cy + panelH / 2 - 18, 0xFFE8DFF2);
-    }
+      return -1;
+   }
 
-    @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && hovered >= 0 && hovered < TransmutableItem.FORMS.length) {
-            PacketDistributor.sendToServer(new JadeNetwork.SelectForm(TransmutableItem.FORMS[hovered]));
-            onClose();
-            return true;
-        }
-        if (button == 0) {
-            onClose();
-            return true;
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
+   private void disc(GuiGraphics var1, int var2, int var3, int var4, int var5) {
+      for (int var6 = -var4; var6 <= var4; var6++) {
+         int var7 = (int)Math.sqrt(Math.max(0, var4 * var4 - var6 * var6));
+         var1.fill(var2 - var7, var3 + var6, var2 + var7 + 1, var3 + var6 + 1, var5);
+      }
+   }
 
-    @Override
-    public void onClose() {
-        Minecraft.getInstance().setScreen(null);
-    }
+   private void ring(GuiGraphics var1, int var2, int var3, int var4, int var5, int var6) {
+      for (int var7 = -var4; var7 <= var4; var7++) {
+         int var8 = (int)Math.sqrt(Math.max(0, var4 * var4 - var7 * var7));
+         int var9 = var4 - var5;
+         int var10 = Math.abs(var7) < var9 ? (int)Math.sqrt(Math.max(0, var9 * var9 - var7 * var7)) : 0;
+         var1.fill(var2 - var8, var3 + var7, var2 - var10, var3 + var7 + 1, var6);
+         var1.fill(var2 + var10, var3 + var7, var2 + var8 + 1, var3 + var7 + 1, var6);
+      }
+   }
+
+   private void panel(GuiGraphics var1, int var2, int var3, int var4, int var5, int var6, boolean var7) {
+      int var8 = (int)(12.0F * this.scale());
+      var1.fill(var2 + var8, var3, var2 + var4 - var8, var3 + var5, -434434266);
+      var1.fill(var2, var3 + var8, var2 + var4, var3 + var5 - var8, -434434266);
+
+      for (int var9 = 0; var9 < var8; var9++) {
+         int var10 = var8 - var9;
+         var1.fill(var2 + var10, var3 + var9, var2 + var4 - var10, var3 + var9 + 1, -434434266);
+         var1.fill(var2 + var10, var3 + var5 - var9 - 1, var2 + var4 - var10, var3 + var5 - var9, -434434266);
+      }
+
+      int var11 = var7 ? 3 : 2;
+      var1.fill(var2 + var8, var3, var2 + var4 - var8, var3 + var11, var6);
+      var1.fill(var2 + var8, var3 + var5 - var11, var2 + var4 - var8, var3 + var5, var6);
+      var1.fill(var2, var3 + var8, var2 + var11, var3 + var5 - var8, var6);
+      var1.fill(var2 + var4 - var11, var3 + var8, var2 + var4, var3 + var5 - var8, var6);
+      if (var7) {
+         var1.fill(var2 + var11, var3 + var11, var2 + var4 - var11, var3 + var5 - var11, 587202559);
+      }
+   }
+
+   public void render(GuiGraphics var1, int var2, int var3, float var4) {
+      var1.fill(0, 0, this.width, this.height, 1075054623);
+      float var5 = this.scale();
+      int var6 = this.width / 2;
+      int var7 = this.height / 2;
+      this.hovered = this.findHovered(var2, var3);
+
+      for (byte var8 = 0; var8 < this.width; var8 += 6) {
+         int var9 = (int)(this.height - (double)var8 / this.width * this.height);
+         var1.fill(var8, var9, var8 + 3, var9 + 2, 870899698);
+      }
+
+      int var28 = (int)(190.0F * var5);
+      int var29 = (int)(System.currentTimeMillis() / 140L % 8L);
+      var1.pose().pushPose();
+      var1.pose().translate(var6, var7, 0.0F);
+      var1.pose().mulPose(Axis.ZP.rotationDegrees((float)(System.currentTimeMillis() % 24000L) / 24000.0F * 360.0F));
+      var1.blit(ROSE_ANIM, -var28 / 2, -var28 / 2, var28, var28, 0.0F, var29 * 128.0F, 128, 128, 128, 1024);
+      var1.pose().popPose();
+      this.ring(var1, var6, var7, this.radius() + (int)(36.0F * var5), 2, -1998004238);
+      this.ring(var1, var6, var7, this.radius() - (int)(36.0F * var5), 2, 1714806984);
+      double var10 = System.currentTimeMillis() / 4000.0;
+      this.disc(
+         var1,
+         var6 + (int)((this.radius() + 36.0F * var5) * Math.cos(var10)),
+         var7 + (int)((this.radius() + 36.0F * var5) * Math.sin(var10)),
+         Math.max(2, (int)(4.0F * var5)),
+         -13246264
+      );
+      ItemStack var12 = Minecraft.getInstance().player == null ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
+      boolean var13 = var12.getItem() instanceof TransmutableItem;
+      int var14 = var13 ? TransmutableItem.getLevel(var12) : 0;
+      String var15 = var13 ? TransmutableItem.getForm(var12) : "sword";
+
+      for (int var16 = 0; var16 < TransmutableItem.FORMS.length; var16++) {
+         String var17 = TransmutableItem.FORMS[var16];
+         int var18 = this.slotX(var16);
+         int var19 = this.slotY(var16);
+         boolean var20 = var17.equals(var15);
+         boolean var21 = var16 == this.hovered;
+         int var22 = (int)((var21 ? 34 : 30) * var5);
+         this.disc(var1, var18, var19, var22, var21 ? -230024371 : -433450445);
+         this.ring(var1, var18, var19, var22, var21 ? 3 : 2, var21 ? -45683 : (var20 ? -13246264 : -1075257358));
+         ResourceLocation var23 = ResourceLocation.fromNamespaceAndPath(
+            "jadetransmutavel", "textures/item/variants/" + TIERS[var14] + "_" + var17 + "_active.png"
+         );
+         int var24 = (int)(46.0F * var5);
+         var1.blit(var23, var18 - var24 / 2, var19 - var24 / 2, var24, var24, 0.0F, 0.0F, 128, 128, 128, 512);
+         MutableComponent var25 = Component.translatable("form.jadetransmutavel." + var17);
+         int var26 = var21 ? -10264 : (var20 ? -6490652 : -791813);
+         var1.drawCenteredString(this.font, var25, var18 + 1, var19 + var22 + 4, -15070430);
+         var1.drawCenteredString(this.font, var25, var18, var19 + var22 + 3, var26);
+         if (var20) {
+            this.disc(var1, var18, var19 - var22 - (int)(7.0F * var5), Math.max(2, (int)(3.0F * var5)), -13246264);
+         }
+      }
+
+      for (int var30 = TransmutableItem.FORMS.length; var30 < TOTAL; var30++) {
+         String var32 = ARMORS[var30 - TransmutableItem.FORMS.length];
+         boolean var34 = "dragon".equals(var32);
+         int var36 = var34 ? -20422 : -45683;
+         int var38 = this.cardX(var30);
+         int var39 = this.cardY(var30);
+         boolean var40 = var30 == this.hovered;
+         boolean var41 = Minecraft.getInstance().player != null && TransmutableItem.isModeEquipped(Minecraft.getInstance().player, var32);
+         this.panel(var1, var38, var39, this.cardW(), this.cardH(), var41 ? -13246264 : var36, var40);
+         if (var34) {
+            var1.fill(
+               var38 + this.cardW() - (int)(8.0F * var5),
+               var39 + (int)(14.0F * var5),
+               var38 + this.cardW() - (int)(5.0F * var5),
+               var39 + this.cardH() - (int)(14.0F * var5),
+               var36
+            );
+         } else {
+            var1.fill(var38 + (int)(5.0F * var5), var39 + (int)(14.0F * var5), var38 + (int)(8.0F * var5), var39 + this.cardH() - (int)(14.0F * var5), var36);
+         }
+
+         ResourceLocation var42 = ResourceLocation.fromNamespaceAndPath(
+            "jadetransmutavel", "textures/item/" + (var34 ? "dragon_wing_chestplate.png" : "basic_rose_chestplate.png")
+         );
+         int var43 = (int)(64.0F * var5);
+         int var44 = var34 ? var38 + this.cardW() - var43 - (int)(18.0F * var5) : var38 + (int)(18.0F * var5);
+         var1.blit(var42, var44, var39 + (this.cardH() - var43) / 2 - (int)(6.0F * var5), var43, var43, 0.0F, 0.0F, 128, 128, 128, 128);
+         int var27 = var34 ? var38 + this.cardW() / 2 - (int)(34.0F * var5) : var38 + this.cardW() / 2 + (int)(34.0F * var5);
+         var1.drawCenteredString(
+            this.font, Component.translatable("form.jadetransmutavel.armor_" + var32), var27, var39 + (int)(26.0F * var5), var40 ? -1 : -791813
+         );
+         var1.drawCenteredString(
+            this.font,
+            Component.translatable(var41 ? "screen.jadetransmutavel.armor_equipped" : "screen.jadetransmutavel.armor_equip"),
+            var27,
+            var39 + (int)(44.0F * var5),
+            var41 ? -6490652 : -3557159
+         );
+         if (var41) {
+            this.disc(var1, var27, var39 + (int)(66.0F * var5), Math.max(2, (int)(4.0F * var5)), -13246264);
+         }
+      }
+
+      int var31 = (int)(200.0F * var5);
+      int var33 = (int)(88.0F * var5);
+      this.panel(var1, var6 - var31 / 2, var7 - var33 / 2, var31, var33, -28744, false);
+      var1.drawCenteredString(this.font, Component.translatable("screen.jadetransmutavel.form_wheel"), var6, var7 - var33 / 2 + 10, -28744);
+      var1.drawCenteredString(
+         this.font,
+         Component.translatable("tooltip.jadetransmutavel.level", new Object[]{var14 + 1, 7, Component.translatable("tier.jadetransmutavel." + var14)}),
+         var6,
+         var7 - 8,
+         -1
+      );
+      boolean var35 = this.hovered >= TransmutableItem.FORMS.length;
+      String var37 = this.hovered >= 0 ? (var35 ? ARMORS[this.hovered - TransmutableItem.FORMS.length] : TransmutableItem.FORMS[this.hovered]) : var15;
+      var1.drawCenteredString(this.font, Component.translatable("form.jadetransmutavel." + (var35 ? "armor_" + var37 : var37)), var6, var7 + 6, -8588580);
+      var1.drawCenteredString(this.font, Component.translatable("screen.jadetransmutavel.select"), var6, var7 + var33 / 2 - 18, -1515534);
+   }
+
+   public boolean mouseClicked(double var1, double var3, int var5) {
+      if (var5 == 0 && this.hovered >= 0 && this.hovered < TOTAL) {
+         if (this.hovered >= TransmutableItem.FORMS.length) {
+            String var6 = ARMORS[this.hovered - TransmutableItem.FORMS.length];
+            LocalPlayer var7 = Minecraft.getInstance().player;
+            boolean var8 = var7 != null && TransmutableItem.isModeEquipped(var7, var6);
+            PacketDistributor.sendToServer(new JadeNetwork.SelectArmor(var8 ? "none" : var6), new CustomPacketPayload[0]);
+            this.onClose();
+            if (!var8 && var7 != null) {
+               CinematicFx.playArmorTransform(var7, var6);
+            }
+         } else {
+            PacketDistributor.sendToServer(new JadeNetwork.SelectForm(TransmutableItem.FORMS[this.hovered]), new CustomPacketPayload[0]);
+            this.onClose();
+         }
+
+         return true;
+      } else if (var5 == 0) {
+         this.onClose();
+         return true;
+      } else {
+         return super.mouseClicked(var1, var3, var5);
+      }
+   }
+
+   public void onClose() {
+      Minecraft.getInstance().setScreen(null);
+   }
 }
