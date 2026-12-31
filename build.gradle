@@ -1,36 +1,78 @@
+// Onyx Universe — build NeoForge 1.21.1 (ModDevGradle)
+// Compilar:  ./gradlew build        ->  build/libs/OnyxUniverse-0.3.23.jar
+// Testar:    ./gradlew runClient    (abre o Minecraft com o mod)
 plugins {
- id 'java-library'
- id 'maven-publish'
- id 'net.neoforged.moddev' version '2.0.152'
- id 'idea'
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.152'
+    id 'idea'
 }
-version=mod_version
-group=mod_group_id
-base { archivesName=mod_id }
-java.toolchain.languageVersion=JavaLanguageVersion.of(21)
+
+version = mod_version
+group = mod_group_id
+base { archivesName = 'OnyxUniverse' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
 neoForge {
- version=project.neo_version
- runs {
-  client { client(); systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id }
-  server { server(); programArgument '--nogui'; systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id }
-  gameTestServer { type="gameTestServer"; systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id }
-  data { data(); programArguments.addAll '--mod',project.mod_id,'--all','--output',file('src/generated/resources/').getAbsolutePath(),'--existing',file('src/main/resources/').getAbsolutePath() }
-  configureEach { systemProperty 'forge.logging.markers','REGISTRIES'; logLevel=org.slf4j.event.Level.INFO }
- }
- mods { "${mod_id}" { sourceSet(sourceSets.main) } }
+    version = project.neo_version
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet(sourceSets.main) }
+    }
 }
-sourceSets.main.resources { srcDir('src/generated/resources'); exclude("**/*.bbmodel"); exclude("src/generated/**/.cache") }
-var generateModMetadata=tasks.register("generateModMetadata",ProcessResources) {
- filteringCharset = 'UTF-8'
- var replaceProperties=[minecraft_version:minecraft_version,minecraft_version_range:minecraft_version_range,neo_version:neo_version,loader_version_range:loader_version_range,mod_id:mod_id,mod_name:mod_name,mod_license:mod_license,mod_version:mod_version]
- inputs.properties replaceProperties
- expand replaceProperties
- from "src/main/templates"
- into "build/generated/sources/modMetadata"
+
+// Recursos gerados por datagen (se um dia forem usados) entram junto dos manuais.
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude('**/*.bbmodel')          // fontes do Blockbench não vão pro .jar
+    exclude('src/generated/**/.cache')
+}
+
+// Gera o neoforge.mods.toml a partir do template, substituindo ${...}
+// pelos valores do gradle.properties.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    filteringCharset = 'UTF-8'
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
-tasks.withType(JavaCompile).configureEach { options.encoding='UTF-8' }
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
 
 repositories {
     maven {
@@ -38,8 +80,42 @@ repositories {
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
         content { includeGroup('software.bernie.geckolib') }
     }
+    maven {
+        name = 'CurseMaven'   // TerraBlender
+        url = 'https://cursemaven.com'
+        content { includeGroup('curse.maven') }
+    }
+    maven {
+        name = 'KosmX'        // PlayerAnimator
+        url = 'https://maven.kosmx.dev/'
+        content { includeGroup('dev.kosmx.player-anim') }
+    }
 }
+
 dependencies {
+    // As três libs vão embutidas no .jar final (jarJar), igual à 0.3.23 original:
+    // quem baixa o mod não precisa instalar nada além do NeoForge.
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:4.9.6"
     jarJar "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:[4.9.6,)"
+
+    implementation 'curse.maven:terrablender-neoforge-940057:6054947'
+    jarJar 'curse.maven:terrablender-neoforge-940057:[6054947,)'
+
+    implementation 'dev.kosmx.player-anim:player-animation-lib-forge:2.0.4+1.21.1'
+    jarJar 'dev.kosmx.player-anim:player-animation-lib-forge:[2.0.4,2.1)'
+}
+
+// Diagnostico de CI: expoe a causa da falha como anotacao do GitHub Actions
+// (os logs completos exigem acesso admin ao repositorio).
+gradle.buildFinished { result ->
+    if (result.failure) {
+        def chain = []
+        def cause = result.failure
+        while (cause != null && chain.size() < 6) {
+            chain << "${cause.class.simpleName}: ${cause.message}"
+            cause = cause.cause
+        }
+        def msg = chain.join(' | ').replace('%', '%25').replace('\n', '%0A').replace('\r', '')
+        println "::error title=Build failure::${msg.take(3000)}"
+    }
 }

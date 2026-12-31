@@ -5,27 +5,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 
-/** Folhas da Árvore da Lua: nunca decaem/somem sozinhas. */
 public final class MoonLeavesBlock extends LeavesBlock {
-    public MoonLeavesBlock(BlockBehaviour.Properties properties) {
-        super(properties);
-    }
+   public MoonLeavesBlock(Properties var1) {
+      super(var1);
+   }
 
-    @Override
-    public MapCodec<? extends LeavesBlock> codec() {
-        return MapCodec.unit(() -> new MoonLeavesBlock(BlockBehaviour.Properties.of()));
-    }
+   public MapCodec<? extends LeavesBlock> codec() {
+      return MapCodec.unit(() -> new MoonLeavesBlock(Properties.of()));
+   }
 
-    @Override
-    public boolean isRandomlyTicking(BlockState state) {
-        return false;
-    }
+   public boolean isRandomlyTicking(BlockState var1) {
+      return false;
+   }
 
-    @Override
-    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        // sem decay: a copa lunar é permanente
-    }
+   public void randomTick(BlockState var1, ServerLevel var2, BlockPos var3, RandomSource var4) {
+   }
 }

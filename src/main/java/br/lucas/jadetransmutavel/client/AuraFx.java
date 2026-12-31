@@ -1,576 +1,744 @@
 package br.lucas.jadetransmutavel.client;
 
 import br.lucas.jadetransmutavel.JadeTransmutavel;
+import br.lucas.jadetransmutavel.client.anim.CinematicFx;
+import br.lucas.jadetransmutavel.entity.ElementalMob;
 import br.lucas.jadetransmutavel.item.TransmutableItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.math.Axis;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.neoforged.fml.common.EventBusSubscriber.Bus;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent.Post;
 import org.joml.Vector3f;
 
-/**
- * Aura estilo Dragon Ball (conceito recriado): contorno de pequenos cilindros
- * de chama condensados ao redor do corpo E da arma segurada, para todas as
- * formas do Coração Transmutável. Cada cilindrozinho é uma "coxinha" de fogo:
- * base larga ebulindo, ponta fina pra cima tremulando em alturas diferentes,
- * textura grayscale tingida no vértice com UV rolando (energySwirl).
- * Leve: ~70 quads por frame, sem partículas.
- */
-@EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = "jadetransmutavel", value = Dist.CLIENT)
 public final class AuraFx {
-    private static final ResourceLocation FLAME = ResourceLocation.fromNamespaceAndPath(
-            JadeTransmutavel.MODID, "textures/entity/aura_flame.png");
-    // textura opaca quase branca: casca do losango visível mas translúcida
-    // (a de chama é quase toda transparente e deixava a aura oca/invisível)
-    private static final ResourceLocation SOLID = ResourceLocation.withDefaultNamespace(
-            "textures/block/white_concrete.png");
-    private static boolean renderingWeaponAura = false;
-    private static final int FULL_BRIGHT = 15728880;
+   private static final ResourceLocation FLAME = ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "textures/entity/aura_flame.png");
+   private static final ResourceLocation SOLID = ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "textures/entity/aura_solid.png");
+   private static boolean renderingWeaponAura = false;
+   private static float shieldBlockBlend = 0.0F;
+   private static long shieldBlendTime = 0L;
+   private static boolean shieldPosePushed = false;
+   private static final int FULL_BRIGHT = 15728880;
 
-    private AuraFx() {}
+   private AuraFx() {
+   }
 
-    @EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT,
-            bus = EventBusSubscriber.Bus.MOD)
-    public static final class Renderers {
-        private Renderers() {}
+   private static int[] saturate(int[] var0, float var1) {
+      float var2 = (var0[0] + var0[1] + var0[2]) / 3.0F;
+      int[] var3 = new int[3];
 
-        @SubscribeEvent
-        public static void register(EntityRenderersEvent.RegisterRenderers event) {
-            event.registerEntityRenderer(JadeTransmutavel.THROWN_WEAPON.get(),
-                    ThrownWeaponRenderer::new);
-            event.registerEntityRenderer(JadeTransmutavel.LIGHT_BOLT_ENTITY.get(),
-                    LightBoltRenderer::new);
-        }
-    }
-
-    /** Cor ÚNICA da aura por enquanto: ROXA (pedido do Luc; depois RGB). */
-    private static int[] colorFor(String form) {
-        return new int[]{195, 80, 255}; // roxo vivo/nítido
-    }
-
-    @SubscribeEvent
-    public static void onRenderPlayer(RenderPlayerEvent.Post event) {
-      try {
-        Player player = event.getEntity();
-        if (player.isSpectator() || player.isInvisible()) return;
-        var held = player.getMainHandItem();
-        if (!(held.getItem() instanceof TransmutableItem)) return;
-        String form = TransmutableItem.getForm(held);
-        int[] c = colorFor(form);
-        int[] light = {Math.min(255, c[0] + 80), Math.min(255, c[1] + 80), Math.min(255, c[2] + 60)};
-
-        float t = player.tickCount + event.getPartialTick();
-        PoseStack pose = event.getPoseStack();
-        var buffer = event.getMultiBufferSource();
-        // CRASH FIX: getBuffer de outro RenderType finaliza (flush) o batch
-        // anterior; segurar dois VertexConsumers e alternar entre eles gera
-        // "Not building!". Cada camada pega um consumer NOVO, em sequência,
-        // e nunca reutiliza um consumer depois de outro getBuffer.
-        // CONTORNO de verdade: o próprio modelo do jogador, na pose atual,
-        // escalado um pouco maior e translúcido roxo. Personagem visível
-        // dentro, só a borda roxa ao redor da silhueta (braços inclusos).
-        float pulse = 1.0F + 0.24F * (float) Math.sin(t * 0.28F) + 0.10F * (float) Math.sin(t * 0.61F + 1.3F); // lento + exagerado
-        // entityTranslucentCull: cull de backface. Os prismas têm winding
-        // para DENTRO (inverted hull): as faces da frente são culled e só
-        // a parede de trás desenha — atrás do jogador ela perde no depth
-        // test, então o meio fica OCO (rosto/skin visíveis) e só sobra o
-        // contorno roxo ao redor da silhueta.
-        silhouette(event, player, buffer.getBuffer(
-                RenderType.entityTranslucentCull(SOLID)), pulse, c, 190, t);
-        silhouette(event, player, buffer.getBuffer(
-                RenderType.entityTranslucentCull(SOLID)),
-                pulse * 0.55F, light, 125, t);
-        // topo dispersando para cima: línguas acima de cabeça/ombros
-        topDispersion(event, player, buffer.getBuffer(
-                RenderType.entityTranslucentEmissive(FLAME)), c, t);
-        // aura da ARMA: desenhada no ItemRendererMixin, a partir do modelo
-        // real na mão (escalado + tingido) — cola em 1ª e 3ª pessoa.
-        // campo de força do escudo: bolha roxa translúcida ao redor,
-        // enquanto segura botão direito na forma shield
-        // campo de força do escudo DESATIVADO a pedido do Luc (por enquanto)
-        // onda expansiva no chão
-        groundWave(pose, buffer.getBuffer(RenderType.entityTranslucentEmissive(FLAME)), t, c);
-      } catch (Throwable ignored) {
-        // aura nunca pode crashar o jogo
+      for (int var4 = 0; var4 < 3; var4++) {
+         var3[var4] = Math.max(0, Math.min(255, Math.round(var2 + (var0[var4] - var2) * var1)));
       }
-    }
 
+      return var3;
+   }
 
-    /** Bolhas roxas evaporando: sobem ao redor do corpo e da arma. Leve. */
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        try {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            var player = mc.player;
-            if (player == null || mc.level == null || player.isSpectator()) return;
-            var held = player.getMainHandItem();
-            if (!(held.getItem() instanceof TransmutableItem)) return;
-            var rnd = player.getRandom();
-            var dust = new DustParticleOptions(new Vector3f(0.78F, 0.32F, 1.0F), 1.35F);
-            var dustLight = new DustParticleOptions(new Vector3f(0.90F, 0.60F, 1.0F), 0.9F);
-            for (int i = 0; i < 6; i++) {
-                double a = rnd.nextDouble() * Math.PI * 2.0D;
-                double r = 0.27D + rnd.nextDouble() * 0.17D;
-                mc.level.addParticle(i == 0 ? dustLight : dust,
-                        player.getX() + Math.cos(a) * r,
-                        player.getY() + rnd.nextDouble() * 1.7D,
-                        player.getZ() + Math.sin(a) * r,
-                        Math.cos(a) * 0.008D, 0.024D + rnd.nextDouble() * 0.028D,
-                        Math.sin(a) * 0.012D);
+   private static int[] colorFor(String var0) {
+      int var1 = JadeQuality.auraSaturation();
+      int[] var2 = saturate(JadeQuality.auraColor(), 0.4F + var1 / 100.0F * 1.1F);
+      float var3 = 0.9F + JadeQuality.auraBrightness() / 200.0F * 1.85F;
+      float var4 = 0.12F + JadeQuality.auraBrightness() / 200.0F * 0.55F;
+
+      for (int var5 = 0; var5 < 3; var5++) {
+         int var6 = Math.min(255, Math.round(var2[var5] * var3));
+         var2[var5] = Math.min(255, Math.round(var6 + (255 - var6) * var4));
+      }
+
+      return var2;
+   }
+
+   private static int auraAlpha() {
+      return Math.max(110, Math.min(255, Math.round(125.0F + JadeQuality.auraBrightness() * 0.75F)));
+   }
+
+   private static int[] lightFor(int[] var0) {
+      int[] var1 = new int[]{(var0[0] + 510) / 3, (var0[1] + 510) / 3, (var0[2] + 510) / 3};
+      return saturate(var1, 1.45F);
+   }
+
+   @SubscribeEvent
+   public static void onRenderPlayer(Post var0) {
+      try {
+         Player var1 = var0.getEntity();
+         if (var1.isSpectator() || var1.isInvisible()) {
+            return;
+         }
+
+         ItemStack var2 = var1.getMainHandItem();
+         if (!(var2.getItem() instanceof TransmutableItem)) {
+            return;
+         }
+
+         String var3 = TransmutableItem.getForm(var2);
+         int[] var4 = colorFor(var3);
+         int[] var5 = lightFor(var4);
+         float var6 = var1.tickCount + var0.getPartialTick();
+         PoseStack var7 = var0.getPoseStack();
+         MultiBufferSource var8 = var0.getMultiBufferSource();
+         float var9 = 1.0F + 0.24F * (float)Math.sin(var6 * 0.28F) + 0.1F * (float)Math.sin(var6 * 0.61F + 1.3F);
+         var9 *= CinematicFx.auraBoost();
+         float var10 = JadeQuality.get().auraScale;
+         silhouette(var0, var1, var8.getBuffer(RenderType.entityTranslucentCull(SOLID)), var9 * var10, var4, auraAlpha(), var6);
+         if (JadeQuality.get().auraLayers > 1) {
+            silhouette(var0, var1, var8.getBuffer(RenderType.entityTranslucentCull(SOLID)), var9 * var10 * 0.55F, var5, auraAlpha(), var6);
+         }
+
+         if (JadeQuality.get().auraLayers > 2) {
+            silhouette(var0, var1, var8.getBuffer(RenderType.entityTranslucentCull(SOLID)), var9 * var10 * 1.5F, var4, Math.max(120, auraAlpha() - 40), var6);
+         }
+
+         if (JadeQuality.get().auraExtras) {
+            topDispersion(var0, var1, var8.getBuffer(RenderType.entityTranslucentEmissive(FLAME)), var4, var6);
+         }
+
+         if (JadeQuality.get().auraExtras) {
+            groundWave(var7, var8.getBuffer(RenderType.entityTranslucentEmissive(FLAME)), var6, var4);
+         }
+      } catch (Throwable var11) {
+      }
+   }
+
+   @SubscribeEvent
+   public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post var0) {
+      try {
+         Minecraft var1 = Minecraft.getInstance();
+         LocalPlayer var2 = var1.player;
+         if (var2 == null || var1.level == null || var2.isSpectator()) {
+            return;
+         }
+
+         ItemStack var3 = var2.getMainHandItem();
+         if (!(var3.getItem() instanceof TransmutableItem)) {
+            return;
+         }
+
+         RandomSource var4 = var2.getRandom();
+         int[] var5 = colorFor("");
+         int[] var6 = lightFor(var5);
+         DustParticleOptions var7 = new DustParticleOptions(new Vector3f(var5[0] / 255.0F, var5[1] / 255.0F, var5[2] / 255.0F), 1.35F);
+         DustParticleOptions var8 = new DustParticleOptions(new Vector3f(var6[0] / 255.0F, var6[1] / 255.0F, var6[2] / 255.0F), 0.9F);
+
+         for (int var9 = 0; var9 < JadeQuality.get().auraBubbles; var9++) {
+            double var10 = var4.nextDouble() * Math.PI * 2.0;
+            double var12 = 0.27 + var4.nextDouble() * 0.17;
+            var1.level
+               .addParticle(
+                  var9 == 0 ? var8 : var7,
+                  var2.getX() + Math.cos(var10) * var12,
+                  var2.getY() + var4.nextDouble() * 1.7,
+                  var2.getZ() + Math.sin(var10) * var12,
+                  Math.cos(var10) * 0.008,
+                  0.024 + var4.nextDouble() * 0.028,
+                  Math.sin(var10) * 0.012
+               );
+         }
+
+         if (JadeQuality.get().auraBubbles == 0) {
+            return;
+         }
+
+         double var18 = Math.toRadians(var2.yBodyRot);
+         double var11 = var2.getX() - Math.cos(var18) * 0.42;
+         double var13 = var2.getZ() - Math.sin(var18) * 0.42;
+         int var15 = Math.max(1, JadeQuality.get().auraBubbles / 3);
+
+         for (int var16 = 0; var16 < var15; var16++) {
+            var1.level
+               .addParticle(
+                  var8,
+                  var11 + (var4.nextDouble() - 0.5) * 0.22,
+                  var2.getY() + 0.75 + var4.nextDouble() * 1.35,
+                  var13 + (var4.nextDouble() - 0.5) * 0.22,
+                  0.0,
+                  0.03 + var4.nextDouble() * 0.026,
+                  0.0
+               );
+         }
+      } catch (Throwable var17) {
+      }
+   }
+
+   private static void silhouette(Post var0, Player var1, VertexConsumer var2, float var3, int[] var4, int var5, float var6) {
+      PoseStack var7 = var0.getPoseStack();
+      PlayerModel var8 = (PlayerModel)var0.getRenderer().getModel();
+      float var9 = 0.056F * var3;
+      var7.pushPose();
+
+      try {
+         float var10 = Mth.rotLerp(var0.getPartialTick(), var1.yBodyRotO, var1.yBodyRot);
+         var7.mulPose(Axis.YP.rotationDegrees(180.0F - var10));
+         if (var1.isFallFlying() || var1.isSwimming()) {
+            var7.mulPose(Axis.XP.rotationDegrees(-var1.getXRot()));
+         }
+
+         var7.scale(-1.0F, -1.0F, 1.0F);
+         var7.translate(0.0, -1.501, 0.0);
+         float var11 = 0.0625F;
+         diamondPart(var7, var2, var8.head, 0.0F, -8.5F, 0.0F, 4.5F, 4.5F, var11, var9, var4, var5, var6);
+         diamondPart(var7, var2, var8.body, 0.0F, -0.5F, 12.0F, 4.5F, 2.5F, var11, var9, var4, var5, var6);
+         diamondPart(var7, var2, var8.rightArm, -1.0F, -2.5F, 10.0F, 2.5F, 2.5F, var11, var9, var4, var5, var6);
+         diamondPart(var7, var2, var8.leftArm, 1.0F, -2.5F, 10.0F, 2.5F, 2.5F, var11, var9, var4, var5, var6);
+         diamondPart(var7, var2, var8.rightLeg, 0.0F, -0.5F, 12.5F, 2.5F, 2.5F, var11, var9, var4, var5, var6);
+         diamondPart(var7, var2, var8.leftLeg, 0.0F, -0.5F, 12.5F, 2.5F, 2.5F, var11, var9, var4, var5, var6);
+      } finally {
+         var7.popPose();
+      }
+   }
+
+   private static void topDispersion(Post var0, Player var1, VertexConsumer var2, int[] var3, float var4) {
+      PoseStack var5 = var0.getPoseStack();
+      PlayerModel var6 = (PlayerModel)var0.getRenderer().getModel();
+      var5.pushPose();
+
+      try {
+         float var7 = Mth.rotLerp(var0.getPartialTick(), var1.yBodyRotO, var1.yBodyRot);
+         var5.mulPose(Axis.YP.rotationDegrees(180.0F - var7));
+         if (var1.isFallFlying() || var1.isSwimming()) {
+            var5.mulPose(Axis.XP.rotationDegrees(-var1.getXRot()));
+         }
+
+         var5.scale(-1.0F, -1.0F, 1.0F);
+         var5.translate(0.0, -1.501, 0.0);
+         float var8 = 0.0625F;
+         spikes(var5, var2, var6.head, 0.0F, -8.0F, 4.0F, 4.0F, 14, 8.5F, var8, var3, var4, 0.0F);
+         spikes(var5, var2, var6.body, -4.6F, -0.5F, 1.5F, 2.0F, 7, 6.0F, var8, var3, var4, 2.1F);
+         spikes(var5, var2, var6.body, 4.6F, -0.5F, 1.5F, 2.0F, 7, 6.0F, var8, var3, var4, 4.2F);
+         spikes(var5, var2, var6.rightArm, -1.0F, -2.2F, 2.0F, 2.0F, 6, 5.5F, var8, var3, var4, 1.3F);
+         spikes(var5, var2, var6.leftArm, 1.0F, -2.2F, 2.0F, 2.0F, 6, 5.5F, var8, var3, var4, 3.4F);
+      } finally {
+         var5.popPose();
+      }
+   }
+
+   private static void spikes(
+      PoseStack var0,
+      VertexConsumer var1,
+      ModelPart var2,
+      float var3,
+      float var4,
+      float var5,
+      float var6,
+      int var7,
+      float var8,
+      float var9,
+      int[] var10,
+      float var11,
+      float var12
+   ) {
+      if (var2.visible) {
+         var0.pushPose();
+
+         try {
+            var2.translateAndRotate(var0);
+            Pose var13 = var0.last();
+
+            for (int var14 = 0; var14 < var7; var14++) {
+               double var15 = var14 * Math.PI * 2.0 / var7 + var12;
+               float var17 = (var3 + (float)Math.cos(var15) * var5) * var9;
+               float var18 = (float)Math.sin(var15) * var6 * var9;
+               float var19 = var4 * var9;
+               float var20 = var8 * var9 * (0.62F + 0.62F * (float)Math.sin(var11 * 0.78F + var14 * 2.4F + var12 * 3.0F));
+               float var21 = 0.65F * var9 * (float)Math.sin(var11 * 1.05F + var14 * 1.9F + var12);
+               float var22 = 1.15F * var9;
+               short var23 = 165;
+               float[][] var24 = new float[][]{{var17 + var22, var18}, {var17, var18 + var22}, {var17 - var22, var18}, {var17, var18 - var22}};
+
+               for (int var25 = 0; var25 < 4; var25++) {
+                  int var26 = (var25 + 1) % 4;
+                  vertex(var1, var13, var24[var25][0], var19, var24[var25][1], 0.0F, 1.0F, var10, var23);
+                  vertex(var1, var13, var24[var26][0], var19, var24[var26][1], 1.0F, 1.0F, var10, var23);
+                  vertex(var1, var13, var17 + var21, var19 - var20, var18, 0.5F, 0.0F, var10, 0);
+                  vertex(var1, var13, var17 + var21, var19 - var20, var18, 0.5F, 0.0F, var10, 0);
+               }
             }
-            // bolhas na arma (lado da mão direita, subindo pela lâmina/cabo)
-            double yaw = Math.toRadians(player.yBodyRot);
-            double hx = player.getX() - Math.cos(yaw) * 0.42D;
-            double hz = player.getZ() - Math.sin(yaw) * 0.42D;
-            mc.level.addParticle(dustLight,
-                    hx + (rnd.nextDouble() - 0.5D) * 0.22D,
-                    player.getY() + 0.75D + rnd.nextDouble() * 1.35D,
-                    hz + (rnd.nextDouble() - 0.5D) * 0.22D,
-                    0.0D, 0.030D + rnd.nextDouble() * 0.026D, 0.0D);
-        } catch (Throwable ignored) {
-        }
-    }
+         } finally {
+            var0.popPose();
+         }
+      }
+   }
 
-    /**
-     * CONTORNO LOSANGO seguindo a silhueta: para cada parte do corpo
-     * (cabeça, tronco, braços, pernas, na pose atual do modelo), um prisma
-     * de seção transversal em LOSANGO (pontas nas laterais, frente e
-     * costas) um pouco maior que a parte. Personagem visível dentro, só a
-     * borda roxa pontuda ao redor — nem caixa redonda, nem losango solto
-     * por cima do corpo.
-     */
-    private static void silhouette(RenderPlayerEvent.Post event, Player player,
-                                   VertexConsumer out, float marginScale, int[] c, int alpha, float t) {
-        PoseStack pose = event.getPoseStack();
-        var model = event.getRenderer().getModel();
-        float m = 0.047F * marginScale; // menor e condensada ao corpo
-        pose.pushPose();
-        try {
-            float bodyRot = net.minecraft.util.Mth.rotLerp(event.getPartialTick(),
-                    player.yBodyRotO, player.yBodyRot);
-            pose.mulPose(Axis.YP.rotationDegrees(180.0F - bodyRot));
-            if (player.isFallFlying() || player.isSwimming()) {
-                pose.mulPose(Axis.XP.rotationDegrees(-player.getXRot()));
+   private static void diamondPart(
+      PoseStack var0,
+      VertexConsumer var1,
+      ModelPart var2,
+      float var3,
+      float var4,
+      float var5,
+      float var6,
+      float var7,
+      float var8,
+      float var9,
+      int[] var10,
+      int var11,
+      float var12
+   ) {
+      if (var2.visible) {
+         var0.pushPose();
+
+         try {
+            var2.translateAndRotate(var0);
+            float var13 = var3 * var8;
+            float var14 = var4 * var8 - var9;
+            float var15 = var5 * var8 + var9;
+            Pose var16 = var0.last();
+            byte var17 = 11;
+            float[][] var18 = new float[var17 + 1][];
+            float[] var19 = new float[var17 + 1];
+
+            for (int var20 = 0; var20 <= var17; var20++) {
+               float var21 = (float)var20 / var17;
+               var19[var20] = var14 + (var15 - var14) * var21;
+               double var22 = Math.sin(var12 * 0.52F + var21 * 6.5F + var3 * 2.1F)
+                  + 0.7 * Math.sin(var12 * 0.97F + var21 * 11.0F)
+                  + 0.35 * Math.sin(var12 * 1.61F + var21 * 17.0F);
+               float var24 = 1.0F + 0.78F * (float)var22 + 0.38F * (float)Math.sin(var21 * Math.PI);
+               float var25 = var6 * var8 + var9 * 1.6F * var24;
+               float var26 = var7 * var8 + var9 * 1.6F * var24;
+               var18[var20] = new float[]{var13 + var25, var26, var13 - var25, -var26};
             }
-            pose.scale(-1.0F, -1.0F, 1.0F);
-            pose.translate(0.0D, -1.501D, 0.0D);
-            float px = 1.0F / 16.0F;
-            // {parte, cx, y0, y1, meiaLargura, meiaProfundidade} em pixels do modelo
-            diamondPart(pose, out, model.head,     0, -8.5F, 0,    4.5F, 4.5F, px, m, c, alpha, t);
-            diamondPart(pose, out, model.body,     0, -0.5F, 12,   4.5F, 2.5F, px, m, c, alpha, t);
-            diamondPart(pose, out, model.rightArm, -1, -2.5F, 10,  2.5F, 2.5F, px, m, c, alpha, t);
-            diamondPart(pose, out, model.leftArm,   1, -2.5F, 10,  2.5F, 2.5F, px, m, c, alpha, t);
-            diamondPart(pose, out, model.rightLeg,  0, -0.5F, 12.5F, 2.5F, 2.5F, px, m, c, alpha, t);
-            diamondPart(pose, out, model.leftLeg,   0, -0.5F, 12.5F, 2.5F, 2.5F, px, m, c, alpha, t);
-        } finally {
-            pose.popPose();
-        }
-    }
 
-    /**
-     * Topo orgânico: línguas de aura dispersando para CIMA acima da
-     * cabeça/cabelo e dos ombros, alturas tremulando e alpha desvanecendo
-     * na ponta — sem topo reto. No espaço do modelo (escala -1,-1,1),
-     * "para cima" visual é -Y.
-     */
-    private static void topDispersion(RenderPlayerEvent.Post event, Player player,
-                                      VertexConsumer out, int[] c, float t) {
-        PoseStack pose = event.getPoseStack();
-        var model = event.getRenderer().getModel();
-        pose.pushPose();
-        try {
-            float bodyRot = net.minecraft.util.Mth.rotLerp(event.getPartialTick(),
-                    player.yBodyRotO, player.yBodyRot);
-            pose.mulPose(Axis.YP.rotationDegrees(180.0F - bodyRot));
-            if (player.isFallFlying() || player.isSwimming()) {
-                pose.mulPose(Axis.XP.rotationDegrees(-player.getXRot()));
+            for (int var30 = 0; var30 < var17; var30++) {
+               for (int var32 = 0; var32 < 4; var32++) {
+                  int var34 = (var32 + 1) % 4;
+                  vertex(
+                     var1, var16, pxOf(var18[var30], var32, var13), var19[var30], pzOf(var18[var30], var32), var32 / 4.0F, (float)var30 / var17, var10, var11
+                  );
+                  vertex(
+                     var1,
+                     var16,
+                     pxOf(var18[var30], var34, var13),
+                     var19[var30],
+                     pzOf(var18[var30], var34),
+                     (var32 + 1) / 4.0F,
+                     (float)var30 / var17,
+                     var10,
+                     var11
+                  );
+                  vertex(
+                     var1,
+                     var16,
+                     pxOf(var18[var30 + 1], var34, var13),
+                     var19[var30 + 1],
+                     pzOf(var18[var30 + 1], var34),
+                     (var32 + 1) / 4.0F,
+                     (float)(var30 + 1) / var17,
+                     var10,
+                     var11
+                  );
+                  vertex(
+                     var1,
+                     var16,
+                     pxOf(var18[var30 + 1], var32, var13),
+                     var19[var30 + 1],
+                     pzOf(var18[var30 + 1], var32),
+                     var32 / 4.0F,
+                     (float)(var30 + 1) / var17,
+                     var10,
+                     var11
+                  );
+               }
             }
-            pose.scale(-1.0F, -1.0F, 1.0F);
-            pose.translate(0.0D, -1.501D, 0.0D);
-            float px = 1.0F / 16.0F;
-            // cabeça/cabelo: 9 línguas ao redor do topo (y=-8.5px)
-            spikes(pose, out, model.head, 0, -8.0F, 4.0F, 4.0F, 14, 8.5F, px, c, t, 0.0F);
-            // ombros: línguas nas pontas do tronco (y=-0.5px)
-            spikes(pose, out, model.body, -4.6F, -0.5F, 1.5F, 2.0F, 7, 6.0F, px, c, t, 2.1F);
-            spikes(pose, out, model.body, 4.6F, -0.5F, 1.5F, 2.0F, 7, 6.0F, px, c, t, 4.2F);
-            // topo dos braços
-            spikes(pose, out, model.rightArm, -1, -2.2F, 2.0F, 2.0F, 6, 5.5F, px, c, t, 1.3F);
-            spikes(pose, out, model.leftArm, 1, -2.2F, 2.0F, 2.0F, 6, 5.5F, px, c, t, 3.4F);
-        } finally {
-            pose.popPose();
-        }
-    }
 
-    /** Línguas losango afunilando para cima a partir de um anel base. */
-    private static void spikes(PoseStack pose, VertexConsumer out,
-                               net.minecraft.client.model.geom.ModelPart part,
-                               float cxPx, float baseYPx, float rxPx, float rzPx,
-                               int count, float maxHPx, float px, int[] c, float t, float seed) {
-        if (!part.visible) return;
-        pose.pushPose();
-        try {
-            part.translateAndRotate(pose);
-            PoseStack.Pose last = pose.last();
-            for (int i = 0; i < count; i++) {
-                double a = i * Math.PI * 2.0D / count + seed;
-                float bx = (cxPx + (float) Math.cos(a) * rxPx) * px;
-                float bz = (float) Math.sin(a) * rzPx * px;
-                float by = baseYPx * px;
-                float h = maxHPx * px * (0.62F + 0.62F
-                        * (float) Math.sin(t * 0.78F + i * 2.4F + seed * 3.0F));
-                float sway = 0.65F * px * (float) Math.sin(t * 1.05F + i * 1.9F);
-                float w = 1.15F * px;
-                int alpha = 165;
-                // pirâmide losango: base quadrada -> ponta acima, alpha 0
-                float[][] base = {{bx + w, bz}, {bx, bz + w}, {bx - w, bz}, {bx, bz - w}};
-                for (int j = 0; j < 4; j++) {
-                    int k = (j + 1) % 4;
-                    vertex(out, last, base[j][0], by, base[j][1], 0, 1, c, alpha);
-                    vertex(out, last, base[k][0], by, base[k][1], 1, 1, c, alpha);
-                    vertex(out, last, bx + sway, by - h, bz, 0.5F, 0, c, 0);
-                    vertex(out, last, bx + sway, by - h, bz, 0.5F, 0, c, 0);
-                }
+            float[][] var31 = new float[][]{{var18[var17][0], 0.0F}, {var13, var18[var17][1]}, {var18[var17][2], 0.0F}, {var13, var18[var17][3]}};
+
+            for (int var33 = 3; var33 >= 0; var33--) {
+               int var35 = (var33 + 1) % 4;
+               vertex(var1, var16, var13, var15, 0.0F, 0.5F, 0.5F, var10, var11);
+               vertex(var1, var16, var31[var35][0], var15, var31[var35][1], 0.5F + var31[var35][0], 0.5F + var31[var35][1], var10, var11);
+               vertex(var1, var16, var31[var33][0], var15, var31[var33][1], 0.5F + var31[var33][0], 0.5F + var31[var33][1], var10, var11);
+               vertex(var1, var16, var31[var33][0], var15, var31[var33][1], 0.5F + var31[var33][0], 0.5F + var31[var33][1], var10, var11);
             }
-        } finally {
-            pose.popPose();
-        }
-    }
+         } finally {
+            var0.popPose();
+         }
+      }
+   }
 
-    /** Prisma losango ao redor de uma parte, seguindo a pose dela. */
-    private static void diamondPart(PoseStack pose, VertexConsumer out,
-                                    net.minecraft.client.model.geom.ModelPart part,
-                                    float cxPx, float y0Px, float y1Px,
-                                    float halfWPx, float halfDPx,
-                                    float px, float margin, int[] c, int alpha, float t) {
-        if (!part.visible) return;
-        pose.pushPose();
-        try {
-            part.translateAndRotate(pose);
-            float cx = cxPx * px, y0 = y0Px * px - margin, y1 = y1Px * px + margin;
-            PoseStack.Pose last = pose.last();
-            // ORGÂNICO/EBULINDO: prisma fatiado em segmentos; a margem de
-            // cada anel ondula com onda SUBINDO pelo corpo (coxinha viva),
-            // sem fechar o meio (mesmo winding backface-only aprovado).
-            int segs = 11;
-            float[][] rings = new float[segs + 1][];
-            float[] ys = new float[segs + 1];
-            for (int k = 0; k <= segs; k++) {
-                float f = k / (float) segs;
-                ys[k] = y0 + (y1 - y0) * f;
-                // f=0 é o topo da parte, f=1 a base: sinal + faz a crista
-                // viajar para f menor, ou seja, SUBINDO pelo corpo
-                double wave = Math.sin(t * 0.52F + f * 6.5F + cxPx * 2.1F)
-                        + 0.70 * Math.sin(t * 0.97F + f * 11.0F)
-                        + 0.35 * Math.sin(t * 1.61F + f * 17.0F);
-                float bulge = 1.0F + 0.78F * (float) wave
-                        + 0.38F * (float) Math.sin(f * Math.PI); // barriga coxinha exagerada
-                float rx = halfWPx * px + margin * 1.6F * bulge;
-                float rz = halfDPx * px + margin * 1.6F * bulge;
-                rings[k] = new float[]{cx + rx, rz, cx - rx, -rz};
+   private static float pxOf(float[] var0, int var1, float var2) {
+      return var1 == 0 ? var0[0] : (var1 == 2 ? var0[2] : var2);
+   }
+
+   private static float pzOf(float[] var0, int var1) {
+      return var1 == 1 ? var0[1] : (var1 == 3 ? var0[3] : 0.0F);
+   }
+
+   public static void shieldBlockTransform(ItemStack var0, ItemDisplayContext var1, boolean var2, PoseStack var3) {
+      shieldPosePushed = false;
+
+      try {
+         if (!(var0.getItem() instanceof TransmutableItem)) {
+            return;
+         }
+
+         if (!"shield".equals(TransmutableItem.getForm(var0))) {
+            return;
+         }
+
+         if (!var1.firstPerson() && var1 != ItemDisplayContext.THIRD_PERSON_RIGHT_HAND && var1 != ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            return;
+         }
+
+         Minecraft var4 = Minecraft.getInstance();
+         LocalPlayer var5 = var4.player;
+         boolean var6 = var5 != null
+            && var5.isUsingItem()
+            && var5.getUseItem().getItem() instanceof TransmutableItem
+            && "shield".equals(TransmutableItem.getForm(var5.getUseItem()))
+            && var5.getUsedItemHand() == InteractionHand.OFF_HAND == var2;
+         long var7 = System.currentTimeMillis();
+         float var9 = shieldBlendTime == 0L ? 0.016F : Math.min(0.1F, (float)(var7 - shieldBlendTime) / 1000.0F);
+         shieldBlendTime = var7;
+         float var10 = var6 ? 1.0F : 0.0F;
+         shieldBlockBlend = shieldBlockBlend + (var10 - shieldBlockBlend) * (1.0F - (float)Math.exp(-var9 * 9.0F));
+         if (shieldBlockBlend < 0.01F) {
+            shieldBlockBlend = var6 ? shieldBlockBlend : 0.0F;
+            if (!var6) {
+               return;
             }
-            float[][] ring = {{rings[segs][0], 0}, {cx, rings[segs][1]},
-                    {rings[segs][2], 0}, {cx, rings[segs][3]}};
-            for (int k = 0; k < segs; k++) {
-                for (int i = 0; i < 4; i++) {
-                    int j = (i + 1) % 4;
-                    float[] a = rings[k], b = rings[k + 1];
-                    float ax = i == 0 ? a[0] : i == 2 ? a[2] : cx;
-                    float az = i == 1 ? a[1] : i == 3 ? a[3] : 0;
-                    float bx = j == 0 ? a[0] : j == 2 ? a[2] : cx;
-                    float bz = j == 1 ? a[1] : j == 3 ? a[3] : 0;
-                    float cx2 = j == 0 ? b[0] : j == 2 ? b[2] : cx;
-                    float cz2 = j == 1 ? b[1] : j == 3 ? b[3] : 0;
-                    float dx = i == 0 ? b[0] : i == 2 ? b[2] : cx;
-                    float dz = i == 1 ? b[1] : i == 3 ? b[3] : 0;
-                    vertex(out, last, ax, ys[k], az, i * 0.5F, k / (float) segs, c, alpha);
-                    vertex(out, last, bx, ys[k], bz, (i + 1) * 0.5F, k / (float) segs, c, alpha);
-                    vertex(out, last, cx2, ys[k + 1], cz2, (i + 1) * 0.5F, (k + 1) / (float) segs, c, alpha);
-                    vertex(out, last, dx, ys[k + 1], dz, i * 0.5F, (k + 1) / (float) segs, c, alpha);
-                }
+         }
+
+         float var11 = shieldBlockBlend;
+         float var12 = var11 * var11 * (3.0F - 2.0F * var11);
+         float var13 = var2 ? -1.0F : 1.0F;
+         float var14 = (float)var7 / 1000.0F;
+         var3.pushPose();
+         shieldPosePushed = true;
+         if (var1.firstPerson()) {
+            float var15 = (float)Math.sin(var14 * 2.1F) * 0.012F * var12;
+            float var16 = (float)Math.sin(var14 * 1.35F) * 3.0F * var12;
+            var3.translate(var13 * -0.045F * var12, (0.1F + var15) * var12, -0.085F * var12);
+            var3.mulPose(Axis.YP.rotationDegrees(var13 * (20.0F * var12 + var16)));
+            var3.mulPose(Axis.XP.rotationDegrees(-9.0F * var12 + (float)Math.sin(var14 * 1.8F) * 2.0F * var12));
+            var3.mulPose(Axis.ZP.rotationDegrees(var13 * (6.0F * var12 + var16 * 0.5F)));
+         } else {
+            float var18 = (float)Math.sin(var14 * 1.5F) * 3.5F * var12;
+            var3.translate(0.0F, 0.02F * var12, -0.06F * var12);
+            var3.mulPose(Axis.YP.rotationDegrees(var13 * (68.0F * var12 + var18)));
+            var3.mulPose(Axis.ZP.rotationDegrees(var13 * var18 * 0.6F));
+         }
+      } catch (Throwable var17) {
+         if (shieldPosePushed) {
+            var3.popPose();
+            shieldPosePushed = false;
+         }
+      }
+   }
+
+   public static void shieldBlockPop(PoseStack var0) {
+      if (shieldPosePushed) {
+         var0.popPose();
+         shieldPosePushed = false;
+      }
+   }
+
+   public static void weaponModelAura(ItemStack var0, ItemDisplayContext var1, boolean var2, PoseStack var3, MultiBufferSource var4, BakedModel var5) {
+      if (!renderingWeaponAura) {
+         if (var0.getItem() instanceof TransmutableItem) {
+            if (var1.firstPerson() || var1 == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || var1 == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+               String var6 = TransmutableItem.getForm(var0);
+               int[] var7 = colorFor(var6);
+               int[] var8 = lightFor(var7);
+               renderingWeaponAura = true;
+
+               try {
+                  float var9 = (float)System.currentTimeMillis() / 50.0F;
+                  boolean var10 = var6.equals("spear") || var6.equals("trident");
+                  float var11 = (var10 ? 1.16F : 1.09F) + 0.075F * (float)Math.sin(var9 * 0.52F) + 0.042F * (float)Math.sin(var9 * 1.08F + 1.7F);
+                  float[] var12 = modelCenter(var5);
+                  Minecraft var13 = Minecraft.getInstance();
+                  float var14 = var13.level == null ? 1.0F : TransmutableItem.transformProgress(var0, var13.level);
+                  if (!(var14 < 1.0F)) {
+                     float var24 = 1.0F + (var11 - 1.0F) * JadeQuality.get().auraScale;
+                     drawModelShell(var1, var2, var3, var4, var5, var12, var24, var7, var10 ? 235 : 200);
+                     drawModelShell(var1, var2, var3, var4, var5, var12, 1.0F + (var24 - 1.0F) * 0.55F, var8, var10 ? 140 : 105);
+                     if (var6.equals("bow")) {
+                        bowChargeOrb(var1, var2, var3, var4, var5, var9);
+                     }
+
+                     return;
+                  }
+
+                  float var15 = 1.0F - (1.0F - var14) * (1.0F - var14) * (1.0F - var14);
+                  float var16 = 1.0F + 0.16F * (float)Math.sin(var14 * 22.0F) * (1.0F - var14);
+                  float var17 = (0.22F + 1.05F * var15) * var16;
+                  int[] var18 = new int[]{205, 70, 235};
+                  drawModelShell(var1, var2, var3, var4, var5, var12, var17, var18, (int)(235.0F * (1.0F - var14 * 0.35F)));
+                  drawModelShell(var1, var2, var3, var4, var5, var12, var17 * 0.72F, var8, 190);
+               } catch (Throwable var22) {
+                  return;
+               } finally {
+                  renderingWeaponAura = false;
+               }
             }
-            // tampas em losango: winding sempre para dentro (backface-only)
-            for (int i = 0; i < 4; i++) { // topo: normal -Y (para dentro)
-                vertex(out, last, ring[i][0], y1, ring[i][1], 0.5F + ring[i][0], 0.5F + ring[i][1], c, alpha);
+         }
+      }
+   }
+
+   private static float[] modelCenter(BakedModel var0) {
+      float[] var1 = new float[]{Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+      float[] var2 = new float[]{-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+      RandomSource var3 = RandomSource.create(42L);
+      ArrayList var4 = new ArrayList();
+
+      for (Direction var8 : Direction.values()) {
+         var4.add(var0.getQuads(null, var8, var3));
+      }
+
+      var4.add(var0.getQuads(null, null, var3));
+
+      for (List var15 : var4) {
+         for (BakedQuad var17 : var15) {
+            int[] var9 = var17.getVertices();
+            int var10 = var9.length / 4;
+
+            for (int var11 = 0; var11 < 4; var11++) {
+               for (int var12 = 0; var12 < 3; var12++) {
+                  float var13 = Float.intBitsToFloat(var9[var11 * var10 + var12]);
+                  var1[var12] = Math.min(var1[var12], var13);
+                  var2[var12] = Math.max(var2[var12], var13);
+               }
             }
-            for (int i = 3; i >= 0; i--) { // base: ordem reversa, normal +Y
-                vertex(out, last, ring[i][0], y0, ring[i][1], 0.5F + ring[i][0], 0.5F + ring[i][1], c, alpha);
-            }
-        } finally {
-            pose.popPose();
-        }
-    }
+         }
+      }
 
-    /**
-     * Aura da arma a partir do MODELO REAL na mão: chamado pelo mixin no
-     * ItemRenderer.render, com a mesma pose que o item vai usar. Aplica o
-     * display transform do modelo, escala ~15% ao redor do centro e redesenha
-     * os quads tingidos na cor da forma, translúcidos. Cola no objeto em
-     * qualquer ângulo, 1ª e 3ª pessoa — sem segmento solto ao lado.
-     */
-    public static void weaponModelAura(net.minecraft.world.item.ItemStack stack,
-                                       net.minecraft.world.item.ItemDisplayContext context,
-                                       boolean leftHand, PoseStack pose,
-                                       net.minecraft.client.renderer.MultiBufferSource buffer,
-                                       net.minecraft.client.resources.model.BakedModel model) {
-        if (renderingWeaponAura) return;
-        if (!(stack.getItem() instanceof TransmutableItem)) return;
-        if (!context.firstPerson()
-                && context != net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
-                && context != net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND) return;
-        String form = TransmutableItem.getForm(stack);
-        int[] c = colorFor(form);
-        int[] light = {Math.min(255, c[0] + 90), Math.min(255, c[1] + 90), Math.min(255, c[2] + 70)};
-        renderingWeaponAura = true;
-        try {
-            float t = System.currentTimeMillis() / 50.0F;
-            // lança/tridente: finas e longas — a casca 1.13 com textura de
-            // chama (quase transparente) sumia; escala maior, alpha forte,
-            // textura SÓLIDA e camada extra. Demais formas intocadas.
-            boolean longThin = form.equals("spear") || form.equals("trident");
-            float pulse = (longThin ? 1.16F : 1.09F)
-                    + 0.075F * (float) Math.sin(t * 0.52F)
-                    + 0.042F * (float) Math.sin(t * 1.08F + 1.7F); // ebulindo lento/exagerado
-            // centro REAL do modelo (bounds dos quads): escalar ao redor
-            // dele, senão arma longa desloca e a aura descola do objeto
-            float[] center = modelCenter(model);
-            // TRANSFORMAÇÃO moldando: membrana cresce sobre a forma NOVA,
-            // de bolha pequena até cobrir e assentar (não blob parado)
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            float tp = mc.level == null ? 1.0F
-                    : TransmutableItem.transformProgress(stack, mc.level);
-            if (tp < 1.0F) {
-                float ease = 1.0F - (1.0F - tp) * (1.0F - tp) * (1.0F - tp);
-                float wob = 1.0F + 0.16F * (float) Math.sin(tp * 22.0F) * (1.0F - tp);
-                float grow = (0.22F + 1.05F * ease) * wob;
-                int[] memb = {205, 70, 235};
-                drawModelShell(context, leftHand, pose, buffer, model, center,
-                        grow, memb, (int) (235 * (1.0F - tp * 0.35F)));
-                drawModelShell(context, leftHand, pose, buffer, model, center,
-                        grow * 0.72F, light, 190);
-                return;
-            }
-            drawModelShell(context, leftHand, pose, buffer, model, center, pulse, c,
-                    longThin ? 195 : 155);
-            drawModelShell(context, leftHand, pose, buffer, model, center,
-                    1.0F + (pulse - 1.0F) * 0.55F, light, longThin ? 140 : 105);
-            if (form.equals("bow")) bowChargeOrb(context, leftHand, pose, buffer, model, t);
-        } catch (Throwable ignored) {
-            // aura nunca pode crashar o jogo
-        } finally {
-            renderingWeaponAura = false;
-        }
-    }
+      return var1[0] == Float.MAX_VALUE
+         ? new float[]{0.5F, 0.5F, 0.5F}
+         : new float[]{(var1[0] + var2[0]) / 2.0F, (var1[1] + var2[1]) / 2.0F, (var1[2] + var2[2]) / 2.0F};
+   }
 
-    /** Centro dos bounds reais dos quads do modelo (coords baked). */
-    private static float[] modelCenter(net.minecraft.client.resources.model.BakedModel model) {
-        float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
-        float[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-        var random = net.minecraft.util.RandomSource.create(42L);
-        java.util.List<java.util.List<net.minecraft.client.renderer.block.model.BakedQuad>> all =
-                new java.util.ArrayList<>();
-        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
-            all.add(model.getQuads(null, dir, random));
-        }
-        all.add(model.getQuads(null, null, random));
-        for (var quads : all) {
-            for (var quad : quads) {
-                int[] v = quad.getVertices();
-                int stride = v.length / 4;
-                for (int i = 0; i < 4; i++) {
-                    for (int a = 0; a < 3; a++) {
-                        float val = Float.intBitsToFloat(v[i * stride + a]);
-                        min[a] = Math.min(min[a], val);
-                        max[a] = Math.max(max[a], val);
-                    }
-                }
-            }
-        }
-        if (min[0] == Float.MAX_VALUE) return new float[]{0.5F, 0.5F, 0.5F};
-        return new float[]{(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2};
-    }
+   private static void drawModelShell(
+      ItemDisplayContext var0, boolean var1, PoseStack var2, MultiBufferSource var3, BakedModel var4, float[] var5, float var6, int[] var7, int var8
+   ) {
+      VertexConsumer var9 = var3.getBuffer(RenderType.entityTranslucentCull(SOLID));
+      var2.pushPose();
 
-    private static void drawModelShell(net.minecraft.world.item.ItemDisplayContext context,
-                                       boolean leftHand, PoseStack pose,
-                                       net.minecraft.client.renderer.MultiBufferSource buffer,
-                                       net.minecraft.client.resources.model.BakedModel model,
-                                       float[] center, float scale, int[] c, int alpha) {
-        // consumer NOVO por camada, usado só aqui (nunca após outro getBuffer)
-        // CULL + winding invertido (inverted hull): só a parede de trás da
-        // casca desenha; a arma por cima oculta o meio no depth test e a
-        // textura dela aparece — aura só contornando.
-        VertexConsumer out = buffer.getBuffer(RenderType.entityTranslucentCull(SOLID));
-        pose.pushPose();
-        try {
-            model.getTransforms().getTransform(context).apply(leftHand, pose);
-            // vanilla ItemRenderer faz translate(-0.5,-0.5,-0.5) após o
-            // display; sem isso a casca ficava deslocada ao lado da arma.
-            // Escala ao redor do centro real: T(center-0.5) * S * T(-center)
-            pose.translate(center[0] - 0.5D, center[1] - 0.5D, center[2] - 0.5D);
-            pose.scale(scale, scale, scale);
-            pose.translate(-center[0], -center[1], -center[2]);
-            PoseStack.Pose last = pose.last();
-            var random = net.minecraft.util.RandomSource.create(42L);
-            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
-                drawQuads(out, last, model.getQuads(null, dir, random), c, alpha);
-            }
-            drawQuads(out, last, model.getQuads(null, null, random), c, alpha);
-        } finally {
-            pose.popPose();
-        }
-    }
+      try {
+         var4.getTransforms().getTransform(var0).apply(var1, var2);
+         var2.translate(var5[0] - 0.5, var5[1] - 0.5, var5[2] - 0.5);
+         var2.scale(var6, var6, var6);
+         var2.translate(-var5[0], -var5[1], -var5[2]);
+         Pose var10 = var2.last();
+         RandomSource var11 = RandomSource.create(42L);
 
-    private static void drawQuads(VertexConsumer out, PoseStack.Pose last,
-                                  java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads,
-                                  int[] c, int alpha) {
-        for (var quad : quads) {
-            int[] v = quad.getVertices();
-            int stride = v.length / 4;
-            for (int i = 3; i >= 0; i--) { // winding invertido: backface-only
-                float x = Float.intBitsToFloat(v[i * stride]);
-                float y = Float.intBitsToFloat(v[i * stride + 1]);
-                float z = Float.intBitsToFloat(v[i * stride + 2]);
-                vertex(out, last, x, y, z, (x + z) * 1.5F, y * 1.5F, c, alpha);
-            }
-        }
-    }
+         for (Direction var15 : Direction.values()) {
+            drawQuads(var9, var10, var4.getQuads(null, var15, var11), var7, var8);
+         }
 
-    /**
-     * Energia carregando no arco: orbe losango amarelo PREENCHIDO crescendo
-     * no centro do arco enquanto segura botão direito (disparo já perfeito,
-     * não mexer). Só jogador local (é quem está carregando na tela).
-     */
-    private static void bowChargeOrb(net.minecraft.world.item.ItemDisplayContext context,
-                                     boolean leftHand, PoseStack pose,
-                                     net.minecraft.client.renderer.MultiBufferSource buffer,
-                                     net.minecraft.client.resources.model.BakedModel model,
-                                     float t) {
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (player == null || !player.isUsingItem()) return;
-        if (!(player.getUseItem().getItem() instanceof TransmutableItem)
-                || !TransmutableItem.getForm(player.getUseItem()).equals("bow")) return;
-        float charge = Math.min(1.0F, player.getTicksUsingItem() / 22.0F);
-        float r = 0.05F + charge * 0.19F;
-        r *= 1.0F + 0.10F * (float) Math.sin(t * 1.6F);
-        // camada externa translúcida (chama) + núcleo sólido amarelo
-        octahedron(context, leftHand, pose, buffer, model, r * 1.55F,
-                new int[]{255, 170, 30}, 110, FLAME, t);
-        octahedron(context, leftHand, pose, buffer, model, r,
-                new int[]{255, 214, 60}, 255, SOLID, t);
-        octahedron(context, leftHand, pose, buffer, model, r * 0.55F,
-                new int[]{255, 250, 220}, 255, SOLID, -t);
-    }
+         drawQuads(var9, var10, var4.getQuads(null, null, var11), var7, var8);
+      } finally {
+         var2.popPose();
+      }
+   }
 
-    /** Losango 3D (octaedro) no centro do modelo do arco. */
-    private static void octahedron(net.minecraft.world.item.ItemDisplayContext context,
-                                   boolean leftHand, PoseStack pose,
-                                   net.minecraft.client.renderer.MultiBufferSource buffer,
-                                   net.minecraft.client.resources.model.BakedModel model,
-                                   float r, int[] c, int alpha, ResourceLocation tex, float t) {
-        VertexConsumer out = buffer.getBuffer(
-                RenderType.energySwirl(tex, t * 0.01F, -t * 0.06F));
-        pose.pushPose();
-        try {
-            model.getTransforms().getTransform(context).apply(leftHand, pose);
-            pose.translate(0.5D, 0.5D, 0.5D);
-            pose.mulPose(Axis.YP.rotationDegrees(t * 9.0F));
-            PoseStack.Pose last = pose.last();
-            float[][] eq = {{r, 0, 0}, {0, 0, r}, {-r, 0, 0}, {0, 0, -r}};
-            for (int i = 0; i < 4; i++) {
-                int j = (i + 1) % 4;
-                // face de cima
-                vertex(out, last, eq[i][0], 0, eq[i][2], 0, 1, c, alpha);
-                vertex(out, last, eq[j][0], 0, eq[j][2], 1, 1, c, alpha);
-                vertex(out, last, 0, r * 1.7F, 0, 0.5F, 0, c, alpha);
-                vertex(out, last, 0, r * 1.7F, 0, 0.5F, 0, c, alpha);
-                // face de baixo
-                vertex(out, last, eq[j][0], 0, eq[j][2], 1, 1, c, alpha);
-                vertex(out, last, eq[i][0], 0, eq[i][2], 0, 1, c, alpha);
-                vertex(out, last, 0, -r * 1.7F, 0, 0.5F, 0, c, alpha);
-                vertex(out, last, 0, -r * 1.7F, 0, 0.5F, 0, c, alpha);
-            }
-        } finally {
-            pose.popPose();
-        }
-    }
+   private static void drawQuads(VertexConsumer var0, Pose var1, List<BakedQuad> var2, int[] var3, int var4) {
+      for (BakedQuad var6 : var2) {
+         int[] var7 = var6.getVertices();
+         int var8 = var7.length / 4;
 
-    /** Bolha esférica translúcida roxa pulsante ao redor do jogador. */
-    private static void forceField(PoseStack pose, VertexConsumer out, float t) {
-        int[] gold = {195, 80, 255};
-        int[] pale = {205, 140, 255};
-        float pulse = 1.0F + 0.035F * (float) Math.sin(t * 0.45F);
-        float radius = 1.61F * pulse; // +40%
-        float cy = 1.05F;
-        int lat = 10, lon = 18;
-        PoseStack.Pose last = pose.last();
-        for (int i = 0; i < lat; i++) {
-            double p0 = -Math.PI / 2 + Math.PI * i / lat;
-            double p1 = -Math.PI / 2 + Math.PI * (i + 1) / lat;
-            for (int j = 0; j < lon; j++) {
-                double a0 = j * Math.PI * 2.0D / lon + t * 0.02F;
-                double a1 = (j + 1) * Math.PI * 2.0D / lon + t * 0.02F;
-                int alpha = (i + j) % 2 == 0 ? 70 : 42;
-                int[] c = (i + j) % 2 == 0 ? gold : pale;
-                float u0 = j / (float) lon * 4.0F, u1 = (j + 1) / (float) lon * 4.0F;
-                float v0 = i / (float) lat, v1 = (i + 1) / (float) lat;
-                vertex(out, last, sph(radius, cy, p0, a0, 0), sph(radius, cy, p0, a0, 1), sph(radius, cy, p0, a0, 2), u0, v0, c, alpha);
-                vertex(out, last, sph(radius, cy, p0, a1, 0), sph(radius, cy, p0, a1, 1), sph(radius, cy, p0, a1, 2), u1, v0, c, alpha);
-                vertex(out, last, sph(radius, cy, p1, a1, 0), sph(radius, cy, p1, a1, 1), sph(radius, cy, p1, a1, 2), u1, v1, c, alpha);
-                vertex(out, last, sph(radius, cy, p1, a0, 0), sph(radius, cy, p1, a0, 1), sph(radius, cy, p1, a0, 2), u0, v1, c, alpha);
-            }
-        }
-    }
+         for (int var9 = 3; var9 >= 0; var9--) {
+            float var10 = Float.intBitsToFloat(var7[var9 * var8]);
+            float var11 = Float.intBitsToFloat(var7[var9 * var8 + 1]);
+            float var12 = Float.intBitsToFloat(var7[var9 * var8 + 2]);
+            vertex(var0, var1, var10, var11, var12, (var10 + var12) * 1.5F, var11 * 1.5F, var3, var4);
+         }
+      }
+   }
 
-    private static float sph(float radius, float cy, double phi, double theta, int axis) {
-        return switch (axis) {
-            case 0 -> (float) (Math.cos(phi) * Math.cos(theta) * radius);
-            case 1 -> cy + (float) (Math.sin(phi) * radius * 1.12F);
-            default -> (float) (Math.cos(phi) * Math.sin(theta) * radius);
-        };
-    }
+   private static void bowChargeOrb(ItemDisplayContext var0, boolean var1, PoseStack var2, MultiBufferSource var3, BakedModel var4, float var5) {
+      LocalPlayer var6 = Minecraft.getInstance().player;
+      if (var6 != null && var6.isUsingItem()) {
+         if (var6.getUseItem().getItem() instanceof TransmutableItem && TransmutableItem.getForm(var6.getUseItem()).equals("bow")) {
+            float var7 = Math.min(1.0F, var6.getTicksUsingItem() / 22.0F);
+            float var8 = 0.05F + var7 * 0.19F;
+            var8 *= 1.0F + 0.1F * (float)Math.sin(var5 * 1.6F);
+            octahedron(var0, var1, var2, var3, var4, var8 * 1.55F, new int[]{255, 170, 30}, 110, FLAME, var5);
+            octahedron(var0, var1, var2, var3, var4, var8, new int[]{255, 214, 60}, 255, SOLID, var5);
+            octahedron(var0, var1, var2, var3, var4, var8 * 0.55F, new int[]{255, 250, 220}, 255, SOLID, -var5);
+         }
+      }
+   }
 
-    private static void groundWave(PoseStack pose, VertexConsumer out, float t, int[] c) {
-        float phase = (t % 42.0F) / 42.0F;
-        float radius = 0.38F + phase * 0.62F;
-        int alpha = (int) (140.0F * (1.0F - phase));
-        if (alpha <= 4) return;
-        int segments = 20;
-        pose.pushPose();
-        pose.translate(0.0D, 0.03D, 0.0D);
-        PoseStack.Pose last = pose.last();
-        for (int i = 0; i < segments; i++) {
-            double a0 = i * Math.PI * 2.0D / segments;
-            double a1 = (i + 1) * Math.PI * 2.0D / segments;
-            float inner = radius * 0.72F;
-            vertex(out, last, (float) Math.cos(a0) * inner, 0, (float) Math.sin(a0) * inner,
-                    i / (float) segments, 0.85F, c, alpha);
-            vertex(out, last, (float) Math.cos(a1) * inner, 0, (float) Math.sin(a1) * inner,
-                    (i + 1) / (float) segments, 0.85F, c, alpha);
-            vertex(out, last, (float) Math.cos(a1) * radius, 0, (float) Math.sin(a1) * radius,
-                    (i + 1) / (float) segments, 0.55F, c, 0);
-            vertex(out, last, (float) Math.cos(a0) * radius, 0, (float) Math.sin(a0) * radius,
-                    i / (float) segments, 0.55F, c, 0);
-        }
-        pose.popPose();
-    }
+   private static void octahedron(
+      ItemDisplayContext var0,
+      boolean var1,
+      PoseStack var2,
+      MultiBufferSource var3,
+      BakedModel var4,
+      float var5,
+      int[] var6,
+      int var7,
+      ResourceLocation var8,
+      float var9
+   ) {
+      VertexConsumer var10 = var3.getBuffer(RenderType.energySwirl(var8, var9 * 0.01F, -var9 * 0.06F));
+      var2.pushPose();
 
-    private static void vertex(VertexConsumer out, PoseStack.Pose pose,
-                               float x, float y, float z, float u, float v,
-                               int[] c, int a) {
-        out.addVertex(pose, x, y, z)
-                .setColor(c[0], c[1], c[2], a)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(FULL_BRIGHT)
-                .setNormal(pose, 0.0F, 1.0F, 0.0F);
-    }
+      try {
+         var4.getTransforms().getTransform(var0).apply(var1, var2);
+         var2.translate(0.5, 0.5, 0.5);
+         var2.mulPose(Axis.YP.rotationDegrees(var9 * 9.0F));
+         Pose var11 = var2.last();
+         float[][] var12 = new float[][]{{var5, 0.0F, 0.0F}, {0.0F, 0.0F, var5}, {-var5, 0.0F, 0.0F}, {0.0F, 0.0F, -var5}};
+
+         for (int var13 = 0; var13 < 4; var13++) {
+            int var14 = (var13 + 1) % 4;
+            vertex(var10, var11, var12[var13][0], 0.0F, var12[var13][2], 0.0F, 1.0F, var6, var7);
+            vertex(var10, var11, var12[var14][0], 0.0F, var12[var14][2], 1.0F, 1.0F, var6, var7);
+            vertex(var10, var11, 0.0F, var5 * 1.7F, 0.0F, 0.5F, 0.0F, var6, var7);
+            vertex(var10, var11, 0.0F, var5 * 1.7F, 0.0F, 0.5F, 0.0F, var6, var7);
+            vertex(var10, var11, var12[var14][0], 0.0F, var12[var14][2], 1.0F, 1.0F, var6, var7);
+            vertex(var10, var11, var12[var13][0], 0.0F, var12[var13][2], 0.0F, 1.0F, var6, var7);
+            vertex(var10, var11, 0.0F, -var5 * 1.7F, 0.0F, 0.5F, 0.0F, var6, var7);
+            vertex(var10, var11, 0.0F, -var5 * 1.7F, 0.0F, 0.5F, 0.0F, var6, var7);
+         }
+      } finally {
+         var2.popPose();
+      }
+   }
+
+   private static void forceField(PoseStack var0, VertexConsumer var1, float var2) {
+      int[] var3 = new int[]{215, 0, 255};
+      int[] var4 = new int[]{205, 140, 255};
+      float var5 = 1.0F + 0.035F * (float)Math.sin(var2 * 0.45F);
+      float var6 = 1.61F * var5;
+      float var7 = 1.05F;
+      byte var8 = 10;
+      byte var9 = 18;
+      Pose var10 = var0.last();
+
+      for (int var11 = 0; var11 < var8; var11++) {
+         double var12 = (-Math.PI / 2) + Math.PI * var11 / var8;
+         double var14 = (-Math.PI / 2) + Math.PI * (var11 + 1) / var8;
+
+         for (int var16 = 0; var16 < var9; var16++) {
+            double var17 = var16 * Math.PI * 2.0 / var9 + var2 * 0.02F;
+            double var19 = (var16 + 1) * Math.PI * 2.0 / var9 + var2 * 0.02F;
+            int var21 = (var11 + var16) % 2 == 0 ? 70 : 42;
+            int[] var22 = (var11 + var16) % 2 == 0 ? var3 : var4;
+            float var23 = (float)var16 / var9 * 4.0F;
+            float var24 = (float)(var16 + 1) / var9 * 4.0F;
+            float var25 = (float)var11 / var8;
+            float var26 = (float)(var11 + 1) / var8;
+            vertex(
+               var1, var10, sph(var6, var7, var12, var17, 0), sph(var6, var7, var12, var17, 1), sph(var6, var7, var12, var17, 2), var23, var25, var22, var21
+            );
+            vertex(
+               var1, var10, sph(var6, var7, var12, var19, 0), sph(var6, var7, var12, var19, 1), sph(var6, var7, var12, var19, 2), var24, var25, var22, var21
+            );
+            vertex(
+               var1, var10, sph(var6, var7, var14, var19, 0), sph(var6, var7, var14, var19, 1), sph(var6, var7, var14, var19, 2), var24, var26, var22, var21
+            );
+            vertex(
+               var1, var10, sph(var6, var7, var14, var17, 0), sph(var6, var7, var14, var17, 1), sph(var6, var7, var14, var17, 2), var23, var26, var22, var21
+            );
+         }
+      }
+   }
+
+   private static float sph(float var0, float var1, double var2, double var4, int var6) {
+      return switch (var6) {
+         case 0 -> (float)(Math.cos(var2) * Math.cos(var4) * var0);
+         case 1 -> var1 + (float)(Math.sin(var2) * var0 * 1.12F);
+         default -> (float)(Math.cos(var2) * Math.sin(var4) * var0);
+      };
+   }
+
+   private static void groundWave(PoseStack var0, VertexConsumer var1, float var2, int[] var3) {
+      float var4 = var2 % 42.0F / 42.0F;
+      float var5 = 0.38F + var4 * 0.62F;
+      int var6 = (int)(140.0F * (1.0F - var4));
+      if (var6 > 4) {
+         byte var7 = 20;
+         var0.pushPose();
+         var0.translate(0.0, 0.03, 0.0);
+         Pose var8 = var0.last();
+
+         for (int var9 = 0; var9 < var7; var9++) {
+            double var10 = var9 * Math.PI * 2.0 / var7;
+            double var12 = (var9 + 1) * Math.PI * 2.0 / var7;
+            float var14 = var5 * 0.72F;
+            vertex(var1, var8, (float)Math.cos(var10) * var14, 0.0F, (float)Math.sin(var10) * var14, (float)var9 / var7, 0.85F, var3, var6);
+            vertex(var1, var8, (float)Math.cos(var12) * var14, 0.0F, (float)Math.sin(var12) * var14, (float)(var9 + 1) / var7, 0.85F, var3, var6);
+            vertex(var1, var8, (float)Math.cos(var12) * var5, 0.0F, (float)Math.sin(var12) * var5, (float)(var9 + 1) / var7, 0.55F, var3, 0);
+            vertex(var1, var8, (float)Math.cos(var10) * var5, 0.0F, (float)Math.sin(var10) * var5, (float)var9 / var7, 0.55F, var3, 0);
+         }
+
+         var0.popPose();
+      }
+   }
+
+   private static void vertex(VertexConsumer var0, Pose var1, float var2, float var3, float var4, float var5, float var6, int[] var7, int var8) {
+      var0.addVertex(var1, var2, var3, var4)
+         .setColor(var7[0], var7[1], var7[2], var8)
+         .setUv(var5, var6)
+         .setOverlay(OverlayTexture.NO_OVERLAY)
+         .setLight(15728880)
+         .setNormal(var1, 0.0F, 1.0F, 0.0F);
+   }
+
+   @EventBusSubscriber(modid = "jadetransmutavel", value = Dist.CLIENT, bus = Bus.MOD)
+   public static final class Renderers {
+      private Renderers() {
+      }
+
+      @SubscribeEvent
+      public static void register(RegisterRenderers var0) {
+         var0.registerEntityRenderer((EntityType)JadeTransmutavel.THROWN_WEAPON.get(), ThrownWeaponRenderer::new);
+         var0.registerEntityRenderer((EntityType)JadeTransmutavel.LIGHT_BOLT_ENTITY.get(), LightBoltRenderer::new);
+         var0.registerEntityRenderer((EntityType)JadeTransmutavel.STONE_JADE_GUARDIAN.get(), StoneJadeGuardianRenderer::new);
+         var0.registerEntityRenderer(
+            (EntityType)JadeTransmutavel.VOID_COLOSSUS.get(), var0x -> new ElementalMobRenderer(var0x, ElementalMob.Variant.VOID_COLOSSUS)
+         );
+         var0.registerEntityRenderer(
+            (EntityType)JadeTransmutavel.ACID_DEVOURER.get(), var0x -> new ElementalMobRenderer(var0x, ElementalMob.Variant.ACID_DEVOURER)
+         );
+         var0.registerEntityRenderer(
+            (EntityType)JadeTransmutavel.GLACIAL_LAMENT.get(), var0x -> new ElementalMobRenderer(var0x, ElementalMob.Variant.GLACIAL_LAMENT)
+         );
+         var0.registerEntityRenderer((EntityType)JadeTransmutavel.MAGMA_HOUND.get(), var0x -> new ElementalMobRenderer(var0x, ElementalMob.Variant.MAGMA_HOUND));
+         var0.registerEntityRenderer(
+            (EntityType)JadeTransmutavel.MAGMA_PILLAR.get(), var0x -> new ElementalMobRenderer(var0x, ElementalMob.Variant.MAGMA_PILLAR)
+         );
+      }
+
+      @SubscribeEvent
+      public static void registerEggColor(Item var0) {
+         var0.register((var0x, var1) -> var1 == 0 ? -10855846 : -14622608, new ItemLike[]{(ItemLike)JadeTransmutavel.STONE_JADE_GUARDIAN_EGG.get()});
+         var0.register((var0x, var1) -> var1 == 0 ? -14411216 : -3931905, new ItemLike[]{(ItemLike)JadeTransmutavel.VOID_COLOSSUS_EGG.get()});
+         var0.register((var0x, var1) -> var1 == 0 ? -13749479 : -7536876, new ItemLike[]{(ItemLike)JadeTransmutavel.ACID_DEVOURER_EGG.get()});
+         var0.register((var0x, var1) -> var1 == 0 ? -6301462 : -54742, new ItemLike[]{(ItemLike)JadeTransmutavel.GLACIAL_LAMENT_EGG.get()});
+         var0.register((var0x, var1) -> var1 == 0 ? -14018012 : -34304, new ItemLike[]{(ItemLike)JadeTransmutavel.MAGMA_HOUND_EGG.get()});
+         var0.register((var0x, var1) -> var1 == 0 ? -13425106 : -15360, new ItemLike[]{(ItemLike)JadeTransmutavel.MAGMA_PILLAR_EGG.get()});
+      }
+   }
 }

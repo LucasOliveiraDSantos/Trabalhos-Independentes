@@ -1,6 +1,5 @@
 package br.lucas.jadetransmutavel.client;
 
-import br.lucas.jadetransmutavel.JadeTransmutavel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -8,109 +7,85 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoRenderer;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-/**
- * Membrana de transformação animada por keyframes do GeckoLib:
- * anéis e tentáculos que envolvem o jogador durante a troca de armadura.
- */
 public final class MembraneRenderer implements GeoAnimatable, GeoRenderer<MembraneRenderer> {
-    public static final MembraneRenderer INSTANCE = new MembraneRenderer();
-    private static final RawAnimation TRANSFORM =
-            RawAnimation.begin().thenPlay("animation.jadetransmutavel.transform");
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private final GeoModel<MembraneRenderer> model = new GeoModel<>() {
-        @Override
-        public ResourceLocation getModelResource(MembraneRenderer animatable) {
-            return ResourceLocation.fromNamespaceAndPath(
-                    JadeTransmutavel.MODID, "geo/membrane.geo.json");
-        }
+   public static final MembraneRenderer INSTANCE = new MembraneRenderer();
+   private static final RawAnimation TRANSFORM = RawAnimation.begin().thenPlay("animation.jadetransmutavel.transform");
+   private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+   private final GeoModel<MembraneRenderer> model = new GeoModel<MembraneRenderer>() {
+      public ResourceLocation getModelResource(MembraneRenderer var1) {
+         return ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "geo/membrane.geo.json");
+      }
 
-        @Override
-        public ResourceLocation getTextureResource(MembraneRenderer animatable) {
-            return ResourceLocation.fromNamespaceAndPath(
-                    JadeTransmutavel.MODID, "textures/entity/membrane.png");
-        }
+      public ResourceLocation getTextureResource(MembraneRenderer var1) {
+         return ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "textures/entity/membrane.png");
+      }
 
-        @Override
-        public ResourceLocation getAnimationResource(MembraneRenderer animatable) {
-            return ResourceLocation.fromNamespaceAndPath(
-                    JadeTransmutavel.MODID, "animations/membrane.animation.json");
-        }
-    };
-    private long instanceId;
-    private double tick;
+      public ResourceLocation getAnimationResource(MembraneRenderer var1) {
+         return ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "animations/membrane.animation.json");
+      }
+   };
+   private long instanceId;
+   private double tick;
 
-    private MembraneRenderer() {}
+   private MembraneRenderer() {
+   }
 
-    public void restart(double currentTick) {
-        instanceId = System.currentTimeMillis();
-        tick = currentTick;
-    }
+   public void restart(double var1) {
+      this.instanceId = System.currentTimeMillis();
+      this.tick = var1;
+   }
 
-    public void render(PoseStack pose, MultiBufferSource buffer, float partialTick, int light) {
-        RenderType type = RenderType.entityTranslucent(getTextureLocation(this));
-        VertexConsumer vertices = buffer.getBuffer(type);
-        pose.pushPose();
-        pose.scale(0.0625F, 0.0625F, 0.0625F);
-        defaultRender(pose, this, buffer, type, vertices, 0.0F, partialTick, light);
-        pose.popPose();
-    }
+   public void render(PoseStack var1, MultiBufferSource var2, float var3, int var4) {
+      RenderType var5 = RenderType.entityTranslucent(this.getTextureLocation(this));
+      VertexConsumer var6 = var2.getBuffer(var5);
+      var1.pushPose();
+      var1.scale(0.0625F, 0.0625F, 0.0625F);
+      this.defaultRender(var1, this, var2, var5, var6, 0.0F, var3, var4);
+      var1.popPose();
+   }
 
-    @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "transform", 0,
-                state -> state.setAndContinue(TRANSFORM)));
-    }
+   public void registerControllers(ControllerRegistrar var1) {
+      var1.add(new AnimationController(this, "transform", 0, var0 -> var0.setAndContinue(TRANSFORM)));
+   }
 
-    @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
-    }
+   public AnimatableInstanceCache getAnimatableInstanceCache() {
+      return this.cache;
+   }
 
-    @Override
-    public double getTick(Object object) {
-        return tick;
-    }
+   public double getTick(Object var1) {
+      return this.tick;
+   }
 
-    @Override
-    public GeoModel<MembraneRenderer> getGeoModel() {
-        return model;
-    }
+   public GeoModel<MembraneRenderer> getGeoModel() {
+      return this.model;
+   }
 
-    @Override
-    public MembraneRenderer getAnimatable() {
-        return this;
-    }
+   public MembraneRenderer getAnimatable() {
+      return this;
+   }
 
-    @Override
-    public long getInstanceId(MembraneRenderer animatable) {
-        return instanceId;
-    }
+   public long getInstanceId(MembraneRenderer var1) {
+      return this.instanceId;
+   }
 
-    @Override
-    public void fireCompileRenderLayersEvent() {
-    }
+   public void fireCompileRenderLayersEvent() {
+   }
 
-    @Override
-    public boolean firePreRenderEvent(PoseStack pose, BakedGeoModel model,
-                                      MultiBufferSource buffer, float partialTick, int light) {
-        return false;
-    }
+   public boolean firePreRenderEvent(PoseStack var1, BakedGeoModel var2, MultiBufferSource var3, float var4, int var5) {
+      return false;
+   }
 
-    @Override
-    public void firePostRenderEvent(PoseStack pose, BakedGeoModel model,
-                                    MultiBufferSource buffer, float partialTick, int light) {
-    }
+   public void firePostRenderEvent(PoseStack var1, BakedGeoModel var2, MultiBufferSource var3, float var4, int var5) {
+   }
 
-    @Override
-    public void updateAnimatedTextureFrame(MembraneRenderer animatable) {
-    }
+   public void updateAnimatedTextureFrame(MembraneRenderer var1) {
+   }
 }

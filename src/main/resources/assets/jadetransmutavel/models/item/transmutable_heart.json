@@ -765,6 +765,24 @@
         "custom_model_data": 9000
       },
       "model": "jadetransmutavel:item/heart_transform"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9101
+      },
+      "model": "jadetransmutavel:item/bow_charge_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9102
+      },
+      "model": "jadetransmutavel:item/bow_charge_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 9103
+      },
+      "model": "jadetransmutavel:item/bow_charge_3"
     }
   ]
 }

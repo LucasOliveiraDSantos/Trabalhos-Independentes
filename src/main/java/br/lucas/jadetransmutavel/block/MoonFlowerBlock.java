@@ -1,5 +1,7 @@
 package br.lucas.jadetransmutavel.block;
 
+import com.mojang.serialization.MapCodec;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -11,58 +13,53 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.phys.BlockHitResult;
 
-import java.util.function.Supplier;
-
-/**
- * Flor da Lua / Flor de Sangue: só pode ser colhida com frasco de vidro
- * (botão direito). Quebrar, mesmo com Silk Touch, não dropa nada.
- * A flor da lua some ao amanhecer; a de sangue permanece.
- */
 public final class MoonFlowerBlock extends BushBlock {
-    private final Supplier<Item> bottled;
-    private final boolean vanishesAtDawn;
+   private final Supplier<Item> bottled;
+   private final boolean vanishesAtDawn;
 
-    public MoonFlowerBlock(BlockBehaviour.Properties properties,
-                           Supplier<Item> bottled, boolean vanishesAtDawn) {
-        super(properties);
-        this.bottled = bottled;
-        this.vanishesAtDawn = vanishesAtDawn;
-    }
+   public MoonFlowerBlock(Properties var1, Supplier<Item> var2, boolean var3) {
+      super(var1);
+      this.bottled = var2;
+      this.vanishesAtDawn = var3;
+   }
 
-    @Override
-    protected com.mojang.serialization.MapCodec<? extends BushBlock> codec() {
-        return com.mojang.serialization.MapCodec.unit(
-                () -> new MoonFlowerBlock(BlockBehaviour.Properties.of(), bottled, vanishesAtDawn));
-    }
+   protected MapCodec<? extends BushBlock> codec() {
+      return MapCodec.unit(() -> new MoonFlowerBlock(Properties.of(), this.bottled, this.vanishesAtDawn));
+   }
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
-                                              BlockPos pos, Player player, InteractionHand hand,
-                                              BlockHitResult hit) {
-        if (!stack.is(Items.GLASS_BOTTLE)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (!level.isClientSide) {
-            if (!player.getAbilities().instabuild) stack.shrink(1);
-            ItemStack result = new ItemStack(bottled.get());
-            if (!player.getInventory().add(result)) player.drop(result, false);
-            level.removeBlock(pos, false);
-            level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.2F);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
+   protected ItemInteractionResult useItemOn(ItemStack var1, BlockState var2, Level var3, BlockPos var4, Player var5, InteractionHand var6, BlockHitResult var7) {
+      if (!var1.is(Items.GLASS_BOTTLE)) {
+         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+      } else {
+         if (!var3.isClientSide) {
+            if (!var5.getAbilities().instabuild) {
+               var1.shrink(1);
+            }
 
-    @Override
-    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        super.randomTick(state, level, pos, random);
-        if (vanishesAtDawn && level.isDay()) {
-            level.removeBlock(pos, false);
-        }
-    }
+            ItemStack var8 = new ItemStack((ItemLike)this.bottled.get());
+            if (!var5.getInventory().add(var8)) {
+               var5.drop(var8, false);
+            }
+
+            var3.removeBlock(var4, false);
+            var3.playSound(null, var4, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.8F, 1.2F);
+         }
+
+         return ItemInteractionResult.sidedSuccess(var3.isClientSide);
+      }
+   }
+
+   public void randomTick(BlockState var1, ServerLevel var2, BlockPos var3, RandomSource var4) {
+      super.randomTick(var1, var2, var3, var4);
+      if (this.vanishesAtDawn && var2.isDay()) {
+         var2.removeBlock(var3, false);
+      }
+   }
 }

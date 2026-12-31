@@ -1,245 +1,331 @@
 package br.lucas.jadetransmutavel.client.anim;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import br.lucas.jadetransmutavel.JadeTransmutavel;
-
+import br.lucas.jadetransmutavel.item.TransmutableItem;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent.Post;
+import org.joml.Vector3f;
 
-/**
- * Animações de movimento estilo Action Stuff + slide estilo CoD.
- * Poses com blending suave entre estados e membros conectados
- * (mangas/calças/jaqueta acompanham o corpo).
- */
-@EventBusSubscriber(modid = JadeTransmutavel.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = "jadetransmutavel", value = Dist.CLIENT)
 public final class MovementFx {
-    private static final Map<UUID, float[]> BLEND = new HashMap<>();
-    private static long slideUntil = 0L;
-    private static long slideCooldown = 0L;
-    private static long landUntil = 0L;
-    private static double lastFallSpeed = 0.0D;
+   private static final Map<UUID, float[]> BLEND = new HashMap<>();
+   private static final Map<UUID, Float> BLOCK_BLEND = new HashMap<>();
+   private static long slideUntil = 0L;
+   private static long slideCooldown = 0L;
+   private static long landUntil = 0L;
+   private static double lastFallSpeed = 0.0;
 
-    private MovementFx() {}
+   private MovementFx() {
+   }
 
-    public static float slideProgress() {
-        long e = System.currentTimeMillis() - (slideUntil - 950L);
-        return Math.min(1.0F, e / 950.0F);
-    }
+   public static float slideProgress() {
+      long var0 = System.currentTimeMillis() - (slideUntil - 950L);
+      return Math.min(1.0F, (float)var0 / 950.0F);
+   }
 
-    public static boolean isSliding() {
-        return System.currentTimeMillis() < slideUntil;
-    }
+   public static boolean isSliding() {
+      return System.currentTimeMillis() < slideUntil;
+   }
 
-    @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        Player player = mc.player;
-        if (player == null) return;
-        long now = System.currentTimeMillis();
-        // SpearAura: purple animated aura covering the spear, DMZ-style rising flames
-        try {
-            net.minecraft.world.item.ItemStack held = player.getMainHandItem();
-            if (held.getItem() instanceof br.lucas.jadetransmutavel.item.TransmutableItem
-                    && "spear".equals(br.lucas.jadetransmutavel.item.TransmutableItem.getForm(held))) {
-                net.minecraft.util.RandomSource r = player.level().random;
-                for (int i = 0; i < 6; i++) {
-                    double a = r.nextDouble() * Math.PI * 2;
-                    double rad = 0.25 + r.nextDouble() * 0.35;
-                    double x = player.getX() + Math.cos(a) * rad;
-                    double z = player.getZ() + Math.sin(a) * rad;
-                    double y = player.getY() + r.nextDouble() * 2.2;
-                    player.level().addParticle(
-                        new net.minecraft.core.particles.DustParticleOptions(
-                            new org.joml.Vector3f(0.62F, 0.15F, 0.95F), 1.6F),
-                        x, y, z, 0.0D, 0.12D + r.nextDouble() * 0.1D, 0.0D);
-                }
+   @SubscribeEvent
+   public static void onClientTick(Post var0) {
+      Minecraft var1 = Minecraft.getInstance();
+      LocalPlayer var2 = var1.player;
+      if (var2 != null) {
+         long var3 = System.currentTimeMillis();
+
+         try {
+            ItemStack var5 = var2.getMainHandItem();
+            if (var5.getItem() instanceof TransmutableItem && "spear".equals(TransmutableItem.getForm(var5))) {
+               RandomSource var6 = var2.level().random;
+
+               for (int var7 = 0; var7 < 6; var7++) {
+                  double var8 = var6.nextDouble() * Math.PI * 2.0;
+                  double var10 = 0.25 + var6.nextDouble() * 0.35;
+                  double var12 = var2.getX() + Math.cos(var8) * var10;
+                  double var14 = var2.getZ() + Math.sin(var8) * var10;
+                  double var16 = var2.getY() + var6.nextDouble() * 2.2;
+                  var2.level()
+                     .addParticle(
+                        new DustParticleOptions(new Vector3f(0.62F, 0.15F, 0.95F), 1.6F), var12, var16, var14, 0.0, 0.12 + var6.nextDouble() * 0.1, 0.0
+                     );
+               }
             }
-        } catch (Throwable ignored) {}
-        double vy = player.getDeltaMovement().y;
-        if (player.onGround() && lastFallSpeed < -0.55D) landUntil = now + 420L;
-        lastFallSpeed = vy;
-        // slide: correndo + agachar = desliza com impulso
-        if (player.isSprinting() && player.isCrouching() && player.onGround()
-                && now > slideCooldown && !isSliding()) {
-            slideUntil = now + 950L;
-            slideCooldown = now + 1400L;
-            var look = player.getLookAngle();
-            player.setDeltaMovement(look.x * 1.65D, player.getDeltaMovement().y, look.z * 1.65D);
-        }
-        if (isSliding()) {
+         } catch (Throwable var18) {
+         }
 
-            var motion = player.getDeltaMovement();
-            player.setDeltaMovement(motion.x * 0.985D, motion.y, motion.z * 0.985D);
-            if (player.tickCount % 2 == 0) {
-                AnimApi.trail(player, ParticleTypes.CHERRY_LEAVES, 3);
-                AnimApi.ring(player, ParticleTypes.CLOUD, 0.7D, 10);
-            }
-        }
-    }
+         double var19 = var2.getDeltaMovement().y;
+         if (var2.onGround() && lastFallSpeed < -0.55) {
+            landUntil = var3 + 420L;
+         }
 
-    public static void applyPose(PlayerModel<?> model, Player player, float ageInTicks) {
-        double speed = player.getDeltaMovement().length();
-        float time = ageInTicks;
-        boolean flying = player.getAbilities().flying;
-        boolean swimming = player.isSwimming() || player.isInWater();
-        boolean climbing = player.onClimbable();
-        boolean falling = !player.onGround() && player.getDeltaMovement().y < -0.55D && !flying;
-        boolean sliding = isSliding() && player == Minecraft.getInstance().player;
+         lastFallSpeed = var19;
+         if (var2.isSprinting() && var2.isCrouching() && var2.onGround() && var3 > slideCooldown && !isSliding()) {
+            slideUntil = var3 + 950L;
+            slideCooldown = var3 + 1400L;
+            Vec3 var20 = var2.getLookAngle();
+            var2.setDeltaMovement(var20.x * 1.65, var2.getDeltaMovement().y, var20.z * 1.65);
+         }
 
-        // alvo: bodyX, headX, armRX, armLX, armRZ, armLZ, legRX, legLX
-        float[] target = new float[8];
-        if (System.currentTimeMillis() < landUntil && player.onGround()) {
-            target = new float[]{0.55F, -0.35F, 0.9F, 0.9F, 0.5F, -0.5F, -0.8F, 0.6F};
-        } else if (sliding) {
-            float sp = slideProgress();
-            float[] k0 = {0.35F, -0.2F, 0.4F, -0.4F, 0.2F, -0.2F, -0.7F, 0.5F};
-            float[] k1 = {-0.7F, 0.45F, 1.55F, -1.6F, 0.7F, -0.65F, -0.9F, -0.25F};
-            float[] k2 = {0.15F, -0.1F, -0.3F, 0.3F, 0.15F, -0.15F, 0.4F, -0.4F};
-            target = new float[8];
-            for (int i = 0; i < 8; i++) {
-                target[i] = sp < 0.25F ? k0[i] + (k1[i] - k0[i]) * (sp / 0.25F)
-                        : sp > 0.8F ? k1[i] + (k2[i] - k1[i]) * ((sp - 0.8F) / 0.2F) : k1[i];
+         if (isSliding()) {
+            Vec3 var21 = var2.getDeltaMovement();
+            var2.setDeltaMovement(var21.x * 0.985, var21.y, var21.z * 0.985);
+            if (var2.tickCount % 2 == 0) {
+               AnimApi.trail(var2, ParticleTypes.CHERRY_LEAVES, 3);
+               AnimApi.ring(var2, ParticleTypes.CLOUD, 0.7, 10);
             }
-        } else if (flying) {
-            // voo ESTÁTICO (pedido do Luc): sem balanço. Rápido: tronco um
-            // pouco pra trás, braços parados pra trás ~10 graus (0.17 rad),
-            // pernas ~15 graus (0.26 rad); só gira com o movimento.
-            target = speed > 0.04D
-                    ? new float[]{-0.10F, 0.06F, 0.17F, 0.17F,
-                            0.10F, -0.10F, 0.26F, 0.26F}
-                    : new float[]{0.06F, -0.04F, 0.05F, 0.05F,
-                            0.12F, -0.12F, 0.03F, 0.03F};
-            if (player.tickCount % 2 == 0 && ageInTicks % 1.0F < 0.2F) {
-                AnimApi.trail(player, ParticleTypes.CHERRY_LEAVES, 4);
-                AnimApi.trail(player, ParticleTypes.END_ROD, 2);
-            }
-        } else if (swimming) {
-            float stroke = (float) Math.sin(time * 0.30F);
-            target = new float[]{1.15F, -0.85F, -1.6F + stroke * 1.5F,
-                    -1.6F - stroke * 1.5F, 0.0F, 0.0F, stroke * 0.45F, -stroke * 0.45F};
-            if (player.tickCount % 3 == 0 && ageInTicks % 1.0F < 0.2F) {
-                AnimApi.trail(player, ParticleTypes.BUBBLE, 3);
-            }
-        } else if (climbing) {
-            float step = (float) Math.sin(time * 0.48F);
-            target = new float[]{0.14F, -0.1F, -2.35F + step * 0.55F,
-                    -2.35F - step * 0.55F, 0.18F, -0.18F, step * 0.75F, -step * 0.75F};
-        } else if (falling) {
-            float spin = (float) Math.sin(time * 0.55F) * 0.45F;
-            target = new float[]{-0.12F, 0.18F, -0.4F, -0.4F,
-                    1.55F + spin, -1.55F - spin, 0.45F, -0.35F};
-            AnimApi.spiral(player, ParticleTypes.CHERRY_LEAVES,
-                    (player.tickCount % 20) / 20.0F, 0.7D, 1.6D, 2);
-        } else if (player.isSprinting() && speed > 0.12D) {
-            float run = (float) Math.sin(time * 0.85F);
-            target = new float[]{-0.08F, 0.05F,
-                    -0.55F + run * 0.5F, -0.55F - run * 0.5F,
-                    0.22F, -0.22F, -run * 0.2F, run * 0.2F};
-            if (player.tickCount % 2 == 0 && ageInTicks % 1.0F < 0.2F) {
-                AnimApi.trail(player, ParticleTypes.CHERRY_LEAVES, 3);
-            }
-        } else if (player.isCrouching()) {
-            target = new float[]{0.34F, -0.2F, -0.35F, -0.35F, 0.15F, -0.15F, 0.1F, -0.1F};
-        }
+         }
+      }
+   }
 
-        // blending suave entre estados
-        float[] current = BLEND.computeIfAbsent(player.getUUID(), k -> new float[8]);
-        for (int i = 0; i < 8; i++) {
-            current[i] += (target[i] - current[i]) * 0.45F;
-        }
-        // aplicação única e conectada: todas as peças juntas, sem somar duas vezes
-        if (sliding || (flying && speed > 0.04D)) {
-            // pose absoluta: anula o balanço vanilla dos membros (voo parado
-            // e estático, sem wobble de braços/tronco)
-            model.body.xRot = -current[0];
-            model.head.xRot = -current[1];
-            model.rightArm.xRot = current[2];
-            model.leftArm.xRot = current[3];
-            model.rightArm.zRot = current[4];
-            model.leftArm.zRot = current[5];
-            model.rightLeg.xRot = current[6];
-            model.leftLeg.xRot = current[7];
-        } else {
-            model.body.xRot -= current[0];
-            model.head.xRot -= current[1];
-            model.rightArm.xRot += current[2];
-            model.leftArm.xRot += current[3];
-            model.rightArm.zRot += current[4];
-            model.leftArm.zRot += current[5];
-            model.rightLeg.xRot += current[6];
-            model.leftLeg.xRot += current[7];
-            if (player.isSprinting() && speed > 0.12D && !flying) {
-                float shoulder = (float) Math.sin(time * 0.85F) * 0.38F;
-                model.body.yRot += shoulder;
-                model.rightArm.yRot += shoulder;
-                model.leftArm.yRot += shoulder;
-            }
-        }
-        if (System.currentTimeMillis() < landUntil && player.onGround()) {
-            target = new float[]{0.55F, -0.35F, 0.9F, 0.9F, 0.5F, -0.5F, -0.8F, 0.6F};
-        } else if (sliding) {
-            model.body.y += 2.2F; model.head.y += 2.2F;
-            model.rightArm.y += 2.2F; model.leftArm.y += 2.2F;
-            model.rightLeg.y += 2.2F; model.leftLeg.y += 2.2F;
-        }
-        model.jacket.copyFrom(model.body);
-        model.rightSleeve.copyFrom(model.rightArm);
-        model.leftSleeve.copyFrom(model.leftArm);
-        model.rightPants.copyFrom(model.rightLeg);
-        model.leftPants.copyFrom(model.leftLeg);
-        model.hat.copyFrom(model.head);
+   public static void applyPose(PlayerModel<?> var0, Player var1, float var2) {
+      double var3 = var1.getDeltaMovement().length();
+      boolean var6 = var1.getAbilities().flying;
+      boolean var7 = var1.isSwimming() || var1.isInWater();
+      boolean var8 = var1.onClimbable();
+      boolean var9 = !var1.onGround() && var1.getDeltaMovement().y < -0.55 && !var6;
+      boolean var10 = isSliding() && var1 == Minecraft.getInstance().player;
+      float[] var11 = new float[8];
+      if (System.currentTimeMillis() < landUntil && var1.onGround()) {
+         var11 = new float[]{0.55F, -0.35F, 0.9F, 0.9F, 0.5F, -0.5F, -0.8F, 0.6F};
+      } else if (var10) {
+         float var12 = slideProgress();
+         float[] var13 = new float[]{0.35F, -0.2F, 0.4F, -0.4F, 0.2F, -0.2F, -0.7F, 0.5F};
+         float[] var14 = new float[]{-0.7F, 0.45F, 1.55F, -1.6F, 0.7F, -0.65F, -0.9F, -0.25F};
+         float[] var15 = new float[]{0.15F, -0.1F, -0.3F, 0.3F, 0.15F, -0.15F, 0.4F, -0.4F};
+         var11 = new float[8];
 
-        float attackAnim = player.getAttackAnim(0.0F);
-        if (attackAnim > 0.01F && attackAnim < 0.99F) {
-            float punch = (float) Math.sin(attackAnim * Math.PI);
-            var held = player.getMainHandItem();
-            boolean weapon = held.is(JadeTransmutavel.TRANSMUTABLE_HEART.get());
-            String form = weapon ? br.lucas.jadetransmutavel.item.TransmutableItem.getForm(held) : "";
-            float spin = form.equals("scythe") ? 1.4F : form.equals("axe") ? 0.9F : 0.65F;
-            if (weapon) {
-                model.body.yRot += punch * spin;
-                model.head.yRot += punch * spin;
-                model.rightArm.yRot += punch * spin;
-                model.leftArm.yRot += punch * spin;
-                model.rightLeg.yRot += punch * 0.4F;
-                model.leftLeg.yRot += punch * 0.4F;
-                model.rightArm.xRot -= punch * 2.8F;
-                model.rightArm.zRot += punch * 0.6F;
-                model.leftArm.xRot += punch * 0.7F;
+         for (int var16 = 0; var16 < 8; var16++) {
+            var11[var16] = var12 < 0.25F
+               ? var13[var16] + (var14[var16] - var13[var16]) * (var12 / 0.25F)
+               : (var12 > 0.8F ? var14[var16] + (var15[var16] - var14[var16]) * ((var12 - 0.8F) / 0.2F) : var14[var16]);
+         }
+      } else if (var6) {
+         var11 = var3 > 0.04
+            ? new float[]{-0.1F, 0.06F, 0.17F, 0.17F, 0.1F, -0.1F, 0.26F, 0.26F}
+            : new float[]{0.06F, -0.04F, 0.05F, 0.05F, 0.12F, -0.12F, 0.03F, 0.03F};
+         if (var1.tickCount % 2 == 0 && var2 % 1.0F < 0.2F) {
+            AnimApi.trail(var1, ParticleTypes.CHERRY_LEAVES, 4);
+            AnimApi.trail(var1, ParticleTypes.END_ROD, 2);
+         }
+      } else if (var7) {
+         float var30 = (float)Math.sin(var2 * 0.3F);
+         var11 = new float[]{1.15F, -0.85F, -1.6F + var30 * 1.5F, -1.6F - var30 * 1.5F, 0.0F, 0.0F, var30 * 0.45F, -var30 * 0.45F};
+         if (var1.tickCount % 3 == 0 && var2 % 1.0F < 0.2F) {
+            AnimApi.trail(var1, ParticleTypes.BUBBLE, 3);
+         }
+      } else if (var8) {
+         float var31 = (float)Math.sin(var2 * 0.48F);
+         var11 = new float[]{0.14F, -0.1F, -2.35F + var31 * 0.55F, -2.35F - var31 * 0.55F, 0.18F, -0.18F, var31 * 0.75F, -var31 * 0.75F};
+      } else if (var9) {
+         float var32 = (float)Math.sin(var2 * 0.55F) * 0.45F;
+         var11 = new float[]{-0.12F, 0.18F, -0.4F, -0.4F, 1.55F + var32, -1.55F - var32, 0.45F, -0.35F};
+         AnimApi.spiral(var1, ParticleTypes.CHERRY_LEAVES, var1.tickCount % 20 / 20.0F, 0.7, 1.6, 2);
+      } else if (var1.isSprinting() && var3 > 0.12) {
+         float var33 = (float)Math.sin(var2 * 0.85F);
+         var11 = new float[]{-0.08F, 0.05F, -0.55F + var33 * 0.5F, -0.55F - var33 * 0.5F, 0.22F, -0.22F, -var33 * 0.2F, var33 * 0.2F};
+         if (var1.tickCount % 2 == 0 && var2 % 1.0F < 0.2F) {
+            AnimApi.trail(var1, ParticleTypes.CHERRY_LEAVES, 3);
+         }
+      } else if (var1.isCrouching()) {
+         var11 = new float[]{0.34F, -0.2F, -0.35F, -0.35F, 0.15F, -0.15F, 0.1F, -0.1F};
+      }
+
+      float[] var34 = BLEND.computeIfAbsent(var1.getUUID(), var0x -> new float[8]);
+
+      for (int var35 = 0; var35 < 8; var35++) {
+         var34[var35] += (var11[var35] - var34[var35]) * 0.45F;
+      }
+
+      if (!var10 && (!var6 || !(var3 > 0.04))) {
+         var0.body.xRot = var0.body.xRot - var34[0];
+         var0.head.xRot = var0.head.xRot - var34[1];
+         var0.rightArm.xRot = var0.rightArm.xRot + var34[2];
+         var0.leftArm.xRot = var0.leftArm.xRot + var34[3];
+         var0.rightArm.zRot = var0.rightArm.zRot + var34[4];
+         var0.leftArm.zRot = var0.leftArm.zRot + var34[5];
+         var0.rightLeg.xRot = var0.rightLeg.xRot + var34[6];
+         var0.leftLeg.xRot = var0.leftLeg.xRot + var34[7];
+         if (var1.isSprinting() && var3 > 0.12 && !var6) {
+            float var36 = (float)Math.sin(var2 * 0.85F) * 0.38F;
+            var0.body.yRot += var36;
+            var0.rightArm.yRot += var36;
+            var0.leftArm.yRot += var36;
+         }
+      } else {
+         var0.body.xRot = -var34[0];
+         var0.head.xRot = -var34[1];
+         var0.rightArm.xRot = var34[2];
+         var0.leftArm.xRot = var34[3];
+         var0.rightArm.zRot = var34[4];
+         var0.leftArm.zRot = var34[5];
+         var0.rightLeg.xRot = var34[6];
+         var0.leftLeg.xRot = var34[7];
+      }
+
+      if (System.currentTimeMillis() < landUntil && var1.onGround()) {
+         float[] var10000 = new float[]{0.55F, -0.35F, 0.9F, 0.9F, 0.5F, -0.5F, -0.8F, 0.6F};
+      } else if (var10) {
+         var0.body.y += 2.2F;
+         var0.head.y += 2.2F;
+         var0.rightArm.y += 2.2F;
+         var0.leftArm.y += 2.2F;
+         var0.rightLeg.y += 2.2F;
+         var0.leftLeg.y += 2.2F;
+      }
+
+      boolean var37 = false;
+      boolean var38 = true;
+
+      try {
+         if (var1.isUsingItem()) {
+            ItemStack var39 = var1.getUseItem();
+            var37 = var39.getItem() instanceof TransmutableItem && "shield".equals(TransmutableItem.getForm(var39));
+            var38 = var1.getUsedItemHand() == InteractionHand.MAIN_HAND;
+         }
+      } catch (Throwable var29) {
+      }
+
+      float var40 = BLOCK_BLEND.getOrDefault(var1.getUUID(), 0.0F);
+      var40 += ((var37 ? 1.0F : 0.0F) - var40) * (var37 ? 0.3F : 0.16F);
+      if (var40 < 0.003F) {
+         var40 = 0.0F;
+      }
+
+      BLOCK_BLEND.put(var1.getUUID(), var40);
+      if (var40 > 0.0F) {
+         float var42 = var40 * var40 * (3.0F - 2.0F * var40);
+         float var17 = (float)Math.sin(var2 * 0.14F) * 0.035F * var42;
+         float var18 = 0.0F;
+         if (var37 && var1.hurtTime > 0) {
+            var18 = (float)Math.sin((10.0F - var1.hurtTime) / 10.0F * Math.PI) * var42;
+         }
+
+         ModelPart var19 = var38 ? var0.rightArm : var0.leftArm;
+         ModelPart var20 = var38 ? var0.leftArm : var0.rightArm;
+         float var21 = var38 ? 1.0F : -1.0F;
+         var19.xRot = var19.xRot + (-1.32F + var17 + var18 * 0.38F - var19.xRot) * var42;
+         var19.yRot = var19.yRot + (-0.55F * var21 - var19.yRot) * var42;
+         var19.zRot = var19.zRot + (-0.3F * var21 - var19.zRot) * var42;
+         var20.xRot = var20.xRot + (0.48F + var17 - var20.xRot) * var42 * 0.8F;
+         var20.zRot = var20.zRot + (-0.42F * var21 - var20.zRot) * var42 * 0.8F;
+         var0.body.xRot -= 0.2F * var42;
+         var0.body.xRot += var18 * 0.28F;
+         var0.body.yRot += 0.38F * var21 * var42;
+         var0.head.yRot -= 0.3F * var21 * var42;
+         var0.head.xRot += (0.1F + var17) * var42;
+         var0.rightLeg.xRot += 0.34F * var42;
+         var0.leftLeg.xRot -= 0.3F * var42;
+         float var22 = (0.7F + var18 * 0.5F) * var42;
+         var0.body.y += var22;
+         var0.head.y += var22;
+         var0.rightArm.y += var22;
+         var0.leftArm.y += var22;
+      }
+
+      var0.jacket.copyFrom(var0.body);
+      var0.rightSleeve.copyFrom(var0.rightArm);
+      var0.leftSleeve.copyFrom(var0.leftArm);
+      var0.rightPants.copyFrom(var0.rightLeg);
+      var0.leftPants.copyFrom(var0.leftLeg);
+      var0.hat.copyFrom(var0.head);
+      float var43 = var1.getAttackAnim(0.0F);
+      if (var43 > 0.01F && var43 < 0.99F) {
+         float var44 = (float)Math.sin(var43 * Math.PI);
+         ItemStack var45 = var1.getMainHandItem();
+         boolean var46 = var45.is((Item)JadeTransmutavel.TRANSMUTABLE_HEART.get());
+         String var47 = var46 ? TransmutableItem.getForm(var45) : "";
+         float var48 = var47.equals("scythe") ? 1.4F : (var47.equals("axe") ? 0.9F : 0.65F);
+         if (var46 && var47.equals("sword") && var1 == Minecraft.getInstance().player && SwordCombo.step() > 0) {
+            int var50 = SwordCombo.step();
+            float var24 = var43 < 0.3F ? var43 / 0.3F : 1.0F;
+            float var25 = var43 < 0.3F ? 0.0F : (var43 - 0.3F) / 0.7F;
+            float var26 = (float)Math.sin(Math.min(1.0F, var24) * Math.PI * 0.5) * 1.15F * (1.0F - var25 * 0.85F);
+            float var27 = var50 == 2 ? -1.0F : 1.0F;
+            if (var50 == 3) {
+               var0.rightArm.xRot += -1.57F * var25 + 0.55F * (1.0F - var25);
+               var0.rightArm.yRot += 0.25F * (1.0F - var25);
+               var0.body.xRot -= 0.38F * var25;
+               var0.head.xRot += 0.18F * var25;
+               var0.body.yRot -= 0.3F * var25;
+               var0.leftArm.xRot += 0.85F * var25;
+               var0.rightLeg.xRot -= 0.55F * var25;
+               var0.leftLeg.xRot += 0.45F * var25;
             } else {
-                boolean right = (player.tickCount / 10) % 2 == 0;
-                if (right) {
-                    model.rightArm.xRot -= punch * 2.6F;
-                    model.body.yRot += punch * 0.45F;
-                    model.head.yRot += punch * 0.45F;
-                    model.rightArm.yRot += punch * 0.45F;
-                    model.leftArm.yRot += punch * 0.45F;
-                    model.leftArm.xRot -= 0.5F;
-                } else {
-                    model.leftArm.xRot -= punch * 2.6F;
-                    model.body.yRot -= punch * 0.45F;
-                    model.head.yRot -= punch * 0.45F;
-                    model.rightArm.yRot -= punch * 0.45F;
-                    model.leftArm.yRot -= punch * 0.45F;
-                    model.rightArm.xRot -= 0.5F;
-                }
+               float var28 = -2.45F * var24 + 3.1F * var25;
+               var0.rightArm.xRot += var28;
+               var0.rightArm.zRot += var27 * (0.85F * var24 - 1.15F * var25);
+               var0.rightArm.yRot += var27 * (0.7F * var24 - 0.9F * var25);
+               var0.body.yRot += var27 * (0.55F * var24 - 0.85F * var25);
+               var0.head.yRot += var27 * (0.35F * var24 - 0.5F * var25);
+               var0.leftArm.xRot += -0.45F * var24 + 0.75F * var25;
+               var0.leftArm.zRot += -var27 * 0.4F * var25;
+               var0.rightLeg.yRot += var27 * 0.3F * var25;
+               var0.leftLeg.yRot += var27 * 0.3F * var25;
+               var0.body.xRot -= 0.16F * var25;
             }
-            model.rightSleeve.copyFrom(model.rightArm);
-            model.leftSleeve.copyFrom(model.leftArm);
-            model.jacket.copyFrom(model.body);
-            model.hat.copyFrom(model.head);
-        }
-        if (!player.onGround() && player.getDeltaMovement().y > 0.25D
-                && player.tickCount % 2 == 0 && ageInTicks % 1.0F < 0.2F) {
-            AnimApi.trail(player, ParticleTypes.SPLASH, 3);
-        }
-    }
+
+            var0.rightSleeve.copyFrom(var0.rightArm);
+            var0.rightSleeve.xRot -= var26;
+            var0.leftSleeve.copyFrom(var0.leftArm);
+            var0.jacket.copyFrom(var0.body);
+            var0.hat.copyFrom(var0.head);
+            var0.rightPants.copyFrom(var0.rightLeg);
+            var0.leftPants.copyFrom(var0.leftLeg);
+         } else if (var46) {
+            var0.body.yRot += var44 * var48;
+            var0.head.yRot += var44 * var48;
+            var0.rightArm.yRot += var44 * var48;
+            var0.leftArm.yRot += var44 * var48;
+            var0.rightLeg.yRot += var44 * 0.4F;
+            var0.leftLeg.yRot += var44 * 0.4F;
+            var0.rightArm.xRot -= var44 * 2.8F;
+            var0.rightArm.zRot += var44 * 0.6F;
+            var0.leftArm.xRot += var44 * 0.7F;
+         } else {
+            boolean var49 = var1.tickCount / 10 % 2 == 0;
+            if (var49) {
+               var0.rightArm.xRot -= var44 * 2.6F;
+               var0.body.yRot += var44 * 0.45F;
+               var0.head.yRot += var44 * 0.45F;
+               var0.rightArm.yRot += var44 * 0.45F;
+               var0.leftArm.yRot += var44 * 0.45F;
+               var0.leftArm.xRot -= 0.5F;
+            } else {
+               var0.leftArm.xRot -= var44 * 2.6F;
+               var0.body.yRot -= var44 * 0.45F;
+               var0.head.yRot -= var44 * 0.45F;
+               var0.rightArm.yRot -= var44 * 0.45F;
+               var0.leftArm.yRot -= var44 * 0.45F;
+               var0.rightArm.xRot -= 0.5F;
+            }
+         }
+
+         var0.rightSleeve.copyFrom(var0.rightArm);
+         var0.leftSleeve.copyFrom(var0.leftArm);
+         var0.jacket.copyFrom(var0.body);
+         var0.hat.copyFrom(var0.head);
+      }
+
+      if (!var1.onGround() && var1.getDeltaMovement().y > 0.25 && var1.tickCount % 2 == 0 && var2 % 1.0F < 0.2F) {
+         AnimApi.trail(var1, ParticleTypes.SPLASH, 3);
+      }
+   }
 }

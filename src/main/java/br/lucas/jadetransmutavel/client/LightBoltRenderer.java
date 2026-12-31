@@ -1,98 +1,105 @@
 package br.lucas.jadetransmutavel.client;
 
-import br.lucas.jadetransmutavel.JadeTransmutavel;
 import br.lucas.jadetransmutavel.entity.JadeLightBolt;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-/** Projétil do arco: quadrado longo amarelo de energia, orientado pela velocidade. */
 public final class LightBoltRenderer extends EntityRenderer<JadeLightBolt> {
-    private static final ResourceLocation FLAME = ResourceLocation.fromNamespaceAndPath(
-            JadeTransmutavel.MODID, "textures/entity/aura_flame.png");
-    // textura opaca quase branca: núcleo PREENCHIDO (a de chama é quase toda
-    // transparente e deixava o projétil oco por dentro)
-    private static final ResourceLocation SOLID = ResourceLocation.withDefaultNamespace(
-            "textures/block/white_concrete.png");
-    private static final int FULL_BRIGHT = 15728880;
+   private static final ResourceLocation FLAME = ResourceLocation.fromNamespaceAndPath("jadetransmutavel", "textures/entity/aura_flame.png");
+   private static final ResourceLocation SOLID = ResourceLocation.withDefaultNamespace("textures/block/white_concrete.png");
+   private static final int FULL_BRIGHT = 15728880;
 
-    public LightBoltRenderer(EntityRendererProvider.Context context) {
-        super(context);
-    }
+   public LightBoltRenderer(Context var1) {
+      super(var1);
+   }
 
-    @Override
-    public ResourceLocation getTextureLocation(JadeLightBolt entity) {
-        return FLAME;
-    }
+   public ResourceLocation getTextureLocation(JadeLightBolt var1) {
+      return FLAME;
+   }
 
-    @Override
-    public void render(JadeLightBolt entity, float yaw, float partial, PoseStack pose,
-                       MultiBufferSource buffer, int light) {
-        Vec3 vel = entity.getDeltaMovement();
-        pose.pushPose();
-        try {
-        if (vel.lengthSqr() > 1.0E-6D) {
-            float yRot = (float) (Mth.atan2(vel.x, vel.z) * Mth.RAD_TO_DEG);
-            float xRot = (float) (Mth.atan2(vel.y, vel.horizontalDistance()) * Mth.RAD_TO_DEG);
-            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yRot));
-            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-xRot));
-        }
-        float pulse = 1.0F + 0.15F * Mth.sin((entity.tickCount + partial) * 1.4F);
-        VertexConsumer out = buffer.getBuffer(RenderType.energySwirl(FLAME,
-                entity.tickCount * 0.01F, -entity.tickCount * 0.09F));
-        // chama externa translúcida ao redor
-        box(pose, out, 0.17F * pulse, 0.95F, 255, 190, 30, 150);
-        // corpo sólido amarelo preenchido, tipo fireball alongada
-        // (consumer novo por camada: nunca reutilizar após flush)
-        VertexConsumer body = buffer.getBuffer(RenderType.energySwirl(SOLID,
-                entity.tickCount * 0.01F, -entity.tickCount * 0.09F));
-        box(pose, body, 0.115F * pulse, 0.9F, 255, 205, 45, 255);
-        // núcleo branco-amarelo opaco bem no meio
-        VertexConsumer inner = buffer.getBuffer(RenderType.energySwirl(SOLID,
-                entity.tickCount * 0.01F, -entity.tickCount * 0.09F));
-        box(pose, inner, 0.065F * pulse, 1.0F, 255, 252, 215, 255);
-        } catch (Throwable ignored) {
-            // projétil nunca pode crashar o jogo
-        } finally {
-            pose.popPose();
-        }
-        super.render(entity, yaw, partial, pose, buffer, light);
-    }
+   public void render(JadeLightBolt var1, float var2, float var3, PoseStack var4, MultiBufferSource var5, int var6) {
+      Vec3 var7 = var1.getDeltaMovement();
+      var4.pushPose();
 
-    private static void box(PoseStack pose, VertexConsumer out, float half, float len,
-                            int r, int g, int b, int a) {
-        Matrix4f m = pose.last().pose();
-        float z0 = -len * 0.35F, z1 = len * 0.65F;
-        quad(m, out, -half, -half, z1, half, -half, z1, half, half, z1, -half, half, z1, r, g, b, a);
-        quad(m, out, half, -half, z0, -half, -half, z0, -half, half, z0, half, half, z0, r, g, b, a);
-        quad(m, out, -half, half, z0, -half, half, z1, half, half, z1, half, half, z0, r, g, b, a);
-        quad(m, out, -half, -half, z1, -half, -half, z0, half, -half, z0, half, -half, z1, r, g, b, a);
-        quad(m, out, half, -half, z1, half, -half, z0, half, half, z0, half, half, z1, r, g, b, a);
-        quad(m, out, -half, -half, z0, -half, -half, z1, -half, half, z1, -half, half, z0, r, g, b, a);
-    }
+      try {
+         if (var7.lengthSqr() > 1.0E-6) {
+            float var8 = (float)(Mth.atan2(var7.x, var7.z) * 180.0F / (float)Math.PI);
+            float var9 = (float)(Mth.atan2(var7.y, var7.horizontalDistance()) * 180.0F / (float)Math.PI);
+            var4.mulPose(Axis.YP.rotationDegrees(var8));
+            var4.mulPose(Axis.XP.rotationDegrees(-var9));
+         }
 
-    private static void quad(Matrix4f m, VertexConsumer out,
-                             float x1, float y1, float z1, float x2, float y2, float z2,
-                             float x3, float y3, float z3, float x4, float y4, float z4,
-                             int r, int g, int b, int a) {
-        vertex(m, out, x1, y1, z1, 0, 1, r, g, b, a);
-        vertex(m, out, x2, y2, z2, 1, 1, r, g, b, a);
-        vertex(m, out, x3, y3, z3, 1, 0, r, g, b, a);
-        vertex(m, out, x4, y4, z4, 0, 0, r, g, b, a);
-    }
+         float var17 = 1.0F + 0.15F * Mth.sin((var1.tickCount + var3) * 1.4F);
+         VertexConsumer var18 = var5.getBuffer(RenderType.energySwirl(FLAME, var1.tickCount * 0.01F, -var1.tickCount * 0.09F));
+         box(var4, var18, 0.17F * var17, 0.95F, 255, 190, 30, 150);
+         VertexConsumer var10 = var5.getBuffer(RenderType.energySwirl(SOLID, var1.tickCount * 0.01F, -var1.tickCount * 0.09F));
+         box(var4, var10, 0.115F * var17, 0.9F, 255, 205, 45, 255);
+         VertexConsumer var11 = var5.getBuffer(RenderType.energySwirl(SOLID, var1.tickCount * 0.01F, -var1.tickCount * 0.09F));
+         box(var4, var11, 0.065F * var17, 1.0F, 255, 252, 215, 255);
+      } catch (Throwable var15) {
+      } finally {
+         var4.popPose();
+      }
 
-    private static void vertex(Matrix4f m, VertexConsumer out, float x, float y, float z,
-                               float u, float v, int r, int g, int b, int a) {
-        out.addVertex(m, x, y, z).setColor(r, g, b, a).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT)
-                .setNormal(0.0F, 1.0F, 0.0F);
-    }
+      super.render(var1, var2, var3, var4, var5, var6);
+   }
+
+   private static void box(PoseStack var0, VertexConsumer var1, float var2, float var3, int var4, int var5, int var6, int var7) {
+      Matrix4f var8 = var0.last().pose();
+      float var9 = -var3 * 0.35F;
+      float var10 = var3 * 0.65F;
+      quad(var8, var1, -var2, -var2, var10, var2, -var2, var10, var2, var2, var10, -var2, var2, var10, var4, var5, var6, var7);
+      quad(var8, var1, var2, -var2, var9, -var2, -var2, var9, -var2, var2, var9, var2, var2, var9, var4, var5, var6, var7);
+      quad(var8, var1, -var2, var2, var9, -var2, var2, var10, var2, var2, var10, var2, var2, var9, var4, var5, var6, var7);
+      quad(var8, var1, -var2, -var2, var10, -var2, -var2, var9, var2, -var2, var9, var2, -var2, var10, var4, var5, var6, var7);
+      quad(var8, var1, var2, -var2, var10, var2, -var2, var9, var2, var2, var9, var2, var2, var10, var4, var5, var6, var7);
+      quad(var8, var1, -var2, -var2, var9, -var2, -var2, var10, -var2, var2, var10, -var2, var2, var9, var4, var5, var6, var7);
+   }
+
+   private static void quad(
+      Matrix4f var0,
+      VertexConsumer var1,
+      float var2,
+      float var3,
+      float var4,
+      float var5,
+      float var6,
+      float var7,
+      float var8,
+      float var9,
+      float var10,
+      float var11,
+      float var12,
+      float var13,
+      int var14,
+      int var15,
+      int var16,
+      int var17
+   ) {
+      vertex(var0, var1, var2, var3, var4, 0.0F, 1.0F, var14, var15, var16, var17);
+      vertex(var0, var1, var5, var6, var7, 1.0F, 1.0F, var14, var15, var16, var17);
+      vertex(var0, var1, var8, var9, var10, 1.0F, 0.0F, var14, var15, var16, var17);
+      vertex(var0, var1, var11, var12, var13, 0.0F, 0.0F, var14, var15, var16, var17);
+   }
+
+   private static void vertex(
+      Matrix4f var0, VertexConsumer var1, float var2, float var3, float var4, float var5, float var6, int var7, int var8, int var9, int var10
+   ) {
+      var1.addVertex(var0, var2, var3, var4)
+         .setColor(var7, var8, var9, var10)
+         .setUv(var5, var6)
+         .setOverlay(OverlayTexture.NO_OVERLAY)
+         .setLight(15728880)
+         .setNormal(0.0F, 1.0F, 0.0F);
+   }
 }

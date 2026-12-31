@@ -7,7 +7,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Lucas Oliveira"
 description='''
-Um artefato vivo de jade lunar que se transforma em ferramentas, armas e formas de mobilidade. Explore bosques subterrâneos e evolua o Coração Transmutável até Netherite.
+Um universo de poderes vivos e classes em evolução. O Coração Transmutável é apenas o primeiro deles: uma membrana que se molda em armas, ferramentas e armaduras.
 '''
 [[dependencies.${mod_id}]]
 modId="neoforge"
@@ -27,3 +27,11 @@ type="required"
 versionRange="[4.9.6,)"
 ordering="AFTER"
 side="BOTH"
+[[dependencies.${mod_id}]]
+modId="terrablender"
+type="required"
+versionRange="[4.1.0,)"
+ordering="AFTER"
+side="BOTH"
+[[mixins]]
+config="jadetransmutavel.mixins.json"
